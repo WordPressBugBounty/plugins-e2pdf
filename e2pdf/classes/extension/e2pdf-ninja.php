@@ -283,11 +283,14 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $item_id = (int) $item_id;
         $datasets = array();
         if (function_exists('Ninja_Forms')) {
             $entries = Ninja_Forms()->form($item_id)->get_subs();
+            if ($entries && $limit) {
+                $entries = array_slice($entries, $offset, $limit);
+            }
             if ($entries) {
                 $this->set('item', $item_id);
                 foreach ($entries as $key => $entry) {

@@ -99,7 +99,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $datasets = [];
         if ($item_id) {
             if ($item_id == '-3') {
@@ -108,6 +108,8 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                             'fields' => [
                                 'ID', 'user_login',
                             ],
+                            'number' => $limit ? $limit : -1,
+                            'offset' => $offset,
                         ]
                 );
 
@@ -132,8 +134,11 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                     $entries = get_posts(
                             [
                                 'post_type' => $item_id,
-                                'numberposts' => -1,
+                                'numberposts' => $limit ? $limit : -1,
+                                'offset' => $offset,
                                 'post_status' => 'any',
+                                'orderby' => 'ID',
+                                'order' => 'DESC',
                                 'lang' => $lang,
                                 'suppress_filters' => false,
                             ]
@@ -142,8 +147,11 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                     $entries = get_posts(
                             [
                                 'post_type' => $item_id,
-                                'numberposts' => -1,
+                                'numberposts' => $limit ? $limit : -1,
+                                'offset' => $offset,
                                 'post_status' => 'any',
+                                'orderby' => 'ID',
+                                'order' => 'DESC',
                             ]
                     );
                 }

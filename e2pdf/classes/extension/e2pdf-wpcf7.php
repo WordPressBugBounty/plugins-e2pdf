@@ -424,13 +424,16 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         global $wpdb;
         $datasets = array();
         if ($item_id) {
             if ($this->get_storing_engine() == '1') {
                 $vxcf_form = new vxcf_form();
                 $entries = $vxcf_form::get_data_object()->get_entries('cf_' . $item_id, 'all');
+                if (!empty($entries['result']) && $limit) {
+                    $entries['result'] = array_slice($entries['result'], $offset, $limit);
+                }
                 if (!empty($entries['result'])) {
                     $this->set('item', $item_id);
                     foreach ($entries['result'] as $key => $entry) {
@@ -459,10 +462,11 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
                 );
                 $where = $this->helper->load('db')->prepare_where($condition);
                 $orderby = $this->helper->load('db')->prepare_orderby($order_condition);
+                $limit_sql = $limit ? $this->helper->load('db')->prepare_limit(array('offset' => (int) $offset, 'limit' => (int) $limit)) : '';
 
                 $cfdb = apply_filters('cfdb7_database', $wpdb);
                 // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-                $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . $cfdb->prefix . 'db7_forms`' . $where['sql'] . $orderby . '', $where['filter']));
+                $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . $cfdb->prefix . 'db7_forms`' . $where['sql'] . $orderby . $limit_sql . '', $where['filter']));
 
                 if ($entries) {
                     $this->set('item', $item_id);
@@ -492,8 +496,9 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
                 );
                 $where = $this->helper->load('db')->prepare_where($condition);
                 $orderby = $this->helper->load('db')->prepare_orderby($order_condition);
+                $limit_sql = $limit ? $this->helper->load('db')->prepare_limit(array('offset' => (int) $offset, 'limit' => (int) $limit)) : '';
                 // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-                $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . VSZ_CF7_DATA_ENTRY_TABLE_NAME . '`' . $where['sql'] . ' GROUP BY data_id' . $orderby . '', $where['filter']));
+                $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . VSZ_CF7_DATA_ENTRY_TABLE_NAME . '`' . $where['sql'] . ' GROUP BY data_id' . $orderby . $limit_sql . '', $where['filter']));
 
                 if ($entries) {
                     $this->set('item', $item_id);
@@ -515,7 +520,8 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
                     $entries = Flamingo_Inbound_Message::find(
                             array(
                                 'channel_id' => (int) $post_meta['channel'],
-                                'posts_per_page' => -1,
+                                'posts_per_page' => $limit ? $limit : -1,
+                                'offset' => $offset,
                                 'orderby' => 'ID',
                                 'order' => 'DESC',
                             )
@@ -554,8 +560,9 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
                 );
                 $where = $this->helper->load('db')->prepare_where($condition);
                 $orderby = $this->helper->load('db')->prepare_orderby($order_condition);
+                $limit_sql = $limit ? $this->helper->load('db')->prepare_limit(array('offset' => (int) $offset, 'limit' => (int) $limit)) : '';
                 // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-                $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . $wpdb->prefix . 'e2pdf_datasets`' . $where['sql'] . $orderby . '', $where['filter']));
+                $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . $wpdb->prefix . 'e2pdf_datasets`' . $where['sql'] . $orderby . $limit_sql . '', $where['filter']));
                 if ($entries) {
                     $this->set('item', $item_id);
                     foreach ($entries as $key => $entry) {

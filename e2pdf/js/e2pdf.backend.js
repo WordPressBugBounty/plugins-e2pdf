@@ -1119,6 +1119,10 @@ var e2pdf = {
                 type: 'POST', url: e2pdf.helper.ajaxurl(false, _wpnonce),
                 data: {action: action, data: value},
                 success: function (response) {
+                    if ((action === 'e2pdf_templates' || action === 'e2pdf_datasets_refresh') && response.content && response.content['offset'] !== undefined) {
+                        e2pdf.request.datasets(action, el, response.content, 0, response.content['offset']);
+                        return;
+                    }
                     e2pdf.event.fire('after.request.submitRequest.success', action, el);
                     if (response.redirect !== undefined) {
                         location.href = response.redirect;
@@ -1137,6 +1141,60 @@ var e2pdf = {
                     e2pdf.event.fire('after.request.submitRequest.error', action, el);
                 }
             });
+        },
+        // e2pdf.request.datasets
+        datasets: function (action, el, content, index, offset) {
+            var keys = action === 'e2pdf_templates' ? Object.keys(content['datasets']) : [el.closest('.e2pdf-select2-wrapper').find('select').first().attr('name')];
+            if (content['offset'] && index < keys.length) {
+                var datasets = action === 'e2pdf_templates' ? content['datasets'][keys[index]] : content['datasets'];
+                if (offset === content['offset'] && Object.keys(datasets).length < offset) {
+                    e2pdf.request.datasets(action, el, content, index + 1, content['offset']);
+                } else {
+                    jQuery.ajax({
+                        type: 'POST', url: e2pdf.helper.ajaxurl(false, el.attr('_wpnonce')),
+                        data: {action: 'e2pdf_datasets_refresh', data: {id: content['id'], name: keys[index], dataset: '', offset: offset}},
+                        success: function (response) {
+                            if (response.content) {
+                                for (var key in response.content['datasets']) {
+                                    datasets['_' + response.content['datasets'][key]['key']] = response.content['datasets'][key];
+                                }
+                                if (Object.keys(response.content['datasets']).length < content['offset']) {
+                                    e2pdf.request.datasets(action, el, content, index + 1, content['offset']);
+                                } else {
+                                    e2pdf.request.datasets(action, el, content, index, response.content['offset']);
+                                }
+                            } else {
+                                e2pdf.event.fire('after.request.submitRequest.success', action, el);
+                                jQuery('html').removeClass('e2pdf-loading');
+                                if (response.error !== undefined) {
+                                    alert(response.error);
+                                }
+                            }
+                        },
+                        error: function () {
+                            jQuery('html').removeClass('e2pdf-loading');
+                            e2pdf.event.fire('after.request.submitRequest.error', action, el);
+                            alert(e2pdf.lang.get('Something went wrong!'));
+                        }
+                    });
+                }
+            } else {
+                for (var i = 0; i < keys.length; i++) {
+                    var datasets = {'': {key: '', value: e2pdf.lang.get('--- Select ---')}};
+                    var list = action === 'e2pdf_templates' ? content['datasets'][keys[i]] : content['datasets'];
+                    for (var key in list) {
+                        datasets['_' + list[key]['key']] = list[key];
+                    }
+                    if (action === 'e2pdf_templates') {
+                        content['datasets'][keys[i]] = datasets;
+                    } else {
+                        content['datasets'] = datasets;
+                    }
+                }
+                e2pdf.event.fire('after.request.submitRequest.success', action, el);
+                e2pdf.request.callBack(action, content, el);
+                jQuery('html').removeClass('e2pdf-loading');
+            }
         },
         // e2pdf.request.submitLocal
         submitLocal: function (el, noclose = false) {

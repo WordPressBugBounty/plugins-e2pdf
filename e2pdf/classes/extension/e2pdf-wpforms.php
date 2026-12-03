@@ -131,12 +131,13 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $item_id = (int) $item_id;
         $datasets = array();
         $entries_args = array(
             'form_id' => absint($item_id),
-            'number' => 9999999,
+            'number' => $limit ? $limit : 9999999,
+            'offset' => $offset,
         );
 
         if (isset(wpforms()->entry)) {

@@ -3,9 +3,9 @@ Contributors: rasmarcus, oleksandrz
 Donate link: https://e2pdf.com/
 Tags: pdf, form, forms, email, document, formidable, forminator, gravity, wpforms, elementor, woocommerce, contact form 7, jetformbuilder
 Requires at least: 5.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.1
-Stable tag: 2.00.06
+Stable tag: 2.00.08
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -143,6 +143,17 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Viewing the Email PDF Attachment
 
 == Changelog ==
+
+= 2.00.08 =
+*Release Date - December 2, 2026*
+
+* Fix: Shortcode attribute filters keep the hash valid
+
+= 2.00.07 =
+*Release Date - November 28, 2026*
+
+* Fix: Dataset titles translation on datasets refresh
+* Improvement: Create PDF entries loading
 
 = 2.00.06 =
 *Release Date - November 26, 2026*

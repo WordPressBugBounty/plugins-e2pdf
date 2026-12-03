@@ -185,10 +185,13 @@ class Extension_E2pdf_Everest extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $datasets = array();
         if (function_exists('evf_get_entries_ids')) {
             $entries = array_reverse(evf_get_entries_ids($item_id));
+            if ($limit) {
+                $entries = array_slice($entries, $offset, $limit);
+            }
             $this->set('item', $item_id);
             foreach ($entries as $key => $entry) {
                 $this->set('dataset', $entry);

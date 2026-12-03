@@ -319,13 +319,13 @@ class Extension_E2pdf_Elementor extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $datasets = array();
         if ($item_id) {
             $entries = ElementorPro\Modules\Forms\Submissions\Database\Query::get_instance()->get_submissions(
                     array(
-                        'page' => 1,
-                        'per_page' => 999999,
+                        'page' => $limit ? (int) ($offset / $limit) + 1 : 1,
+                        'per_page' => $limit ? $limit : 999999,
                         'filters' => array(
                             'form' => array(
                                 'value' => $item_id,
@@ -337,7 +337,7 @@ class Extension_E2pdf_Elementor extends Model_E2pdf_Model {
                         ],
                     )
             );
-            if (!empty($entries['data'])) {
+            if (!empty($entries['data']) && (!$limit || $entries['meta']['pagination']['current_page'] == (int) ($offset / $limit) + 1)) {
                 $this->set('item', $item_id);
                 foreach ($entries['data'] as $key => $entry) {
                     $this->set('dataset', $entry['id']);

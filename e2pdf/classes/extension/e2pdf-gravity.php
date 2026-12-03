@@ -99,13 +99,13 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $item_id = (int) $item_id;
         $datasets = array();
         if (class_exists('GFAPI') && $item_id) {
             $paging = array(
-                'offset' => 0,
-                'page_size' => 9999999,
+                'offset' => $offset,
+                'page_size' => $limit ? $limit : 9999999,
             );
             $entries = GFAPI::get_entries($item_id, array(), array(), $paging);
             if ($entries) {

@@ -114,15 +114,15 @@ class Extension_E2pdf_Fluent extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
 
         $item_id = (int) $item_id;
         $datasets = array();
 
         if ($item_id && function_exists('fluentFormApi')) {
             $args = array(
-                'per_page' => 99999,
-                'page' => 1,
+                'per_page' => $limit ? $limit : 99999,
+                'page' => $limit ? (int) ($offset / $limit) + 1 : 1,
                 'search' => '',
                 'form_ids' => array($item_id),
                 'sort_type' => 'DESC',

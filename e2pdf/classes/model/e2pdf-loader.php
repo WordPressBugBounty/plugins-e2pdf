@@ -677,6 +677,7 @@ class Model_E2pdf_Loader extends Model_E2pdf_Model {
                     'Visual Mapper' => __('Visual Mapper', 'e2pdf'),
                     'Parent' => __('Parent', 'e2pdf'),
                     '--- Select ---' => __('--- Select ---', 'e2pdf'),
+                    'Something went wrong!' => __('Something went wrong!', 'e2pdf'),
                     'Activated' => __('Activated', 'e2pdf'),
                     'Not Activated' => __('Not Activated', 'e2pdf'),
                     'Page ID' => __('Page ID', 'e2pdf'),

@@ -182,14 +182,14 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
      * @param string $name - Entries names
      * @return array() - Entries list
      */
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $item_id = (int) $item_id;
         $datasets = array();
         if (class_exists('FrmEntry') && $item_id) {
             $where = array(
                 'it.form_id' => $item_id,
             );
-            $entries = FrmEntry::getAll($where, ' ORDER BY id DESC');
+            $entries = FrmEntry::getAll($where, ' ORDER BY id DESC', $limit ? ' LIMIT ' . (int) $offset . ', ' . (int) $limit : '');
             if ($entries) {
                 $this->set('item', $item_id);
                 if (class_exists('FrmFieldsHelper') && class_exists('FrmFormsController') && method_exists('FrmFormsController', 'replace_form_name_shortcodes')) {

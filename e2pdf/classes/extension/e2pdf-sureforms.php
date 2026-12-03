@@ -180,7 +180,7 @@ class Extension_E2pdf_Sureforms extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $datasets = [];
         if ($item_id && class_exists('SRFM\Inc\Database\Tables\Entries')) {
             // entries of the form, without trashed entries
@@ -200,7 +200,10 @@ class Extension_E2pdf_Sureforms extends Model_E2pdf_Model {
                         ],
                     ],
                     'ID',
-                    [
+                    $limit ? [
+                        'ORDER BY ID DESC',
+                        sprintf('LIMIT %1$d, %2$d', $offset, $limit),
+                    ] : [
                         'ORDER BY ID DESC',
                     ]
             );

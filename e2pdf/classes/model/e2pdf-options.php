@@ -397,6 +397,15 @@ class Model_E2pdf_Options extends Model_E2pdf_Model {
                         'placeholder' => '0',
                     ),
                     array(
+                        'name' => __('Datasets Limit', 'e2pdf'),
+                        'key' => 'e2pdf_datasets_limit',
+                        'value' => max(0, (int) get_option('e2pdf_datasets_limit', '500')),
+                        'default_value' => '500',
+                        'type' => 'text',
+                        'class' => 'e2pdf-numbers',
+                        'placeholder' => '500',
+                    ),
+                    array(
                         'name' => __('Revisions Limit', 'e2pdf'),
                         'key' => 'e2pdf_revisions_limit',
                         'value' => get_option('e2pdf_revisions_limit', '3'),

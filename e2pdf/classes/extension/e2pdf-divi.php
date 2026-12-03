@@ -266,7 +266,7 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         global $wpdb;
         $datasets = [];
         if ($item_id) {
@@ -288,8 +288,9 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
             ];
             $where = $this->helper->load('db')->prepare_where($condition);
             $orderby = $this->helper->load('db')->prepare_orderby($order_condition);
+            $limit_sql = $limit ? $this->helper->load('db')->prepare_limit(['offset' => (int) $offset, 'limit' => (int) $limit]) : '';
             // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-            $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . $wpdb->prefix . 'e2pdf_datasets`' . $where['sql'] . $orderby . '', $where['filter']));
+            $entries = $wpdb->get_results($wpdb->prepare('SELECT * FROM `' . $wpdb->prefix . 'e2pdf_datasets`' . $where['sql'] . $orderby . $limit_sql . '', $where['filter']));
 
             if ($entries) {
                 $this->set('item', $item_id);

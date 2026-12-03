@@ -529,25 +529,20 @@ class Controller_E2pdf extends Helper_E2pdf_View {
      * Get entries for template
      * @return array() - Entries for template
      */
-    public function get_datasets($template_id = false, $item = false, $dataset_title = false) {
-        $datasets = array(
-            array(
-                'key' => '',
-                'value' => __('--- Select ---', 'e2pdf'),
-            )
-        );
+    public function get_datasets($template_id = false, $item = false, $dataset_title = false, $offset = 0, $limit = 0) {
+        $datasets = array();
         if ($template_id) {
             $template = new Model_E2pdf_Template();
             if ($template->load($template_id)) {
                 if ($item) {
                     $datasets_tmp = $template->extension()->
                             datasets(
-                                    $item, $dataset_title ? $dataset_title : $template->get('dataset_title')
+                                    $item, $dataset_title ? $dataset_title : $template->get('dataset_title'), $offset, $limit
                             );
                 } else {
                     $datasets_tmp = $template->extension()->
                             datasets(
-                                    $template->get('item'), $dataset_title ? $dataset_title : $template->get('dataset_title')
+                                    $template->get('item'), $dataset_title ? $dataset_title : $template->get('dataset_title'), $offset, $limit
                             );
                 }
                 if ($datasets_tmp && is_array($datasets_tmp)) {
@@ -574,13 +569,15 @@ class Controller_E2pdf extends Helper_E2pdf_View {
                 do_action('wpml_switch_language', $lang);
             }
 
+            $template_id = (int) $this->post->get('data');
+            $limit = max(0, (int) get_option('e2pdf_datasets_limit', '500'));
             $content = array(
                 'id' => 0,
                 'datasets' => array(),
+                'offset' => $limit,
                 'options' => array(),
                 'actions' => array(),
             );
-            $template_id = (int) $this->post->get('data');
             $template = new Model_E2pdf_Template();
             if ($template->load($template_id)) {
                 $content['id'] = $template_id;
@@ -588,18 +585,24 @@ class Controller_E2pdf extends Helper_E2pdf_View {
                     $content['datasets']['dataset'] = $this->get_datasets(
                             $template_id,
                             $template->get('item1'),
-                            $this->helper->load('translator')->pre_translate($template->get('dataset_title1'), $template_id, 'dataset_title1', 'template')
+                            $this->helper->load('translator')->pre_translate($template->get('dataset_title1'), $template_id, 'dataset_title1', 'template'),
+                            0,
+                            $limit
                     );
                     $content['datasets']['dataset2'] = $this->get_datasets(
                             $template_id,
                             $template->get('item2'),
-                            $this->helper->load('translator')->pre_translate($template->get('dataset_title2'), $template_id, 'dataset_title2', 'template')
+                            $this->helper->load('translator')->pre_translate($template->get('dataset_title2'), $template_id, 'dataset_title2', 'template'),
+                            0,
+                            $limit
                     );
                 } else {
                     $content['datasets']['dataset'] = $this->get_datasets(
                             $template_id,
                             false,
-                            $this->helper->load('translator')->pre_translate($template->get('dataset_title'), $template_id, 'dataset_title', 'template')
+                            $this->helper->load('translator')->pre_translate($template->get('dataset_title'), $template_id, 'dataset_title', 'template'),
+                            0,
+                            $limit
                     );
                 }
                 $actions = $template->extension()->get_template_actions($template_id);
@@ -641,25 +644,35 @@ class Controller_E2pdf extends Helper_E2pdf_View {
 
     public function ajax_datasets_refresh() {
         if (wp_verify_nonce($this->get->get('_wpnonce'), 'e2pdf') && (current_user_can('manage_options') || current_user_can('e2pdf'))) {
+
+            $wpml = $this->helper->load('translator')->isWPML();
+            if ($wpml) {
+                $lang = apply_filters('wpml_current_language', null);
+                do_action('wpml_switch_language', $lang);
+            }
+
             $data = $this->post->get('data');
             $template_id = (int) $data['id'];
             $name = $data['name'];
             $dataset = $data['dataset'];
+            $offset = isset($data['offset']) ? max(0, (int) $data['offset']) : 0;
+            $limit = max(0, (int) get_option('e2pdf_datasets_limit', '500'));
             $content = array(
                 'dataset' => $dataset,
                 'datasets' => array(),
+                'offset' => $offset + $limit,
             );
             $template = new Model_E2pdf_Template();
             if ($template->load($template_id)) {
                 $content['id'] = $template_id;
                 if ($template->get('item') == '-2') {
                     if ($name == 'dataset') {
-                        $content['datasets'] = $this->get_datasets($template_id, $template->get('item1'), $template->get('dataset_title1'));
+                        $content['datasets'] = $this->get_datasets($template_id, $template->get('item1'), $this->helper->load('translator')->pre_translate($template->get('dataset_title1'), $template_id, 'dataset_title1', 'template'), $offset, $limit);
                     } else {
-                        $content['datasets'] = $this->get_datasets($template_id, $template->get('item2'), $template->get('dataset_title2'));
+                        $content['datasets'] = $this->get_datasets($template_id, $template->get('item2'), $this->helper->load('translator')->pre_translate($template->get('dataset_title2'), $template_id, 'dataset_title2', 'template'), $offset, $limit);
                     }
                 } else {
-                    $content['datasets'] = $this->get_datasets($template_id);
+                    $content['datasets'] = $this->get_datasets($template_id, false, $this->helper->load('translator')->pre_translate($template->get('dataset_title'), $template_id, 'dataset_title', 'template'), $offset, $limit);
                 }
             }
             $response = array(

@@ -463,7 +463,7 @@ class Extension_E2pdf_Jetformbuilder extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
 
         $datasets = array();
         if ($item_id) {
@@ -478,6 +478,9 @@ class Extension_E2pdf_Jetformbuilder extends Model_E2pdf_Model {
             );
             $columns['id'] = true;
             $record_view->set_select(array_keys($columns));
+            if ($limit) {
+                $record_view->set_limit(array($offset, $limit));
+            }
             try {
                 $entries = $record_view->query()->generate_all(ARRAY_A);
                 if ($entries) {

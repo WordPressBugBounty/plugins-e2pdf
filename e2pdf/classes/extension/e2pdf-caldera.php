@@ -169,11 +169,11 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
      * @param string $name - Entries names
      * @return array() - Entries list
      */
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $datasets = array();
         if (class_exists('Caldera_Forms_Admin') && $item_id) {
-            $form = Caldera_Forms_Admin::get_entries($item_id, 1, 9999999999);
-            if ($form && isset($form['entries']) && is_array($form['entries'])) {
+            $form = Caldera_Forms_Admin::get_entries($item_id, $limit ? (int) ($offset / $limit) + 1 : 1, $limit ? $limit : 9999999999);
+            if ($form && isset($form['entries']) && is_array($form['entries']) && (!$limit || $form['current_page'] == (int) ($offset / $limit) + 1)) {
                 $this->set('item', $item_id);
                 foreach ($form['entries'] as $key => $entry) {
                     $this->set('dataset', $entry['_entry_id']);

@@ -118,7 +118,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
      * @param string $name - Entries names
      * @return array() - Entries list
      */
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $datasets = array();
         $entries = array();
         if ($item_id) {
@@ -128,8 +128,11 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                             array(
                                 'post_type' => 'any',
                                 'post__in' => array(wc_get_page_id('cart')),
-                                'numberposts' => -1,
+                                'numberposts' => $limit ? $limit : -1,
+                                'offset' => $offset,
                                 'post_status' => 'any',
+                                'orderby' => 'ID',
+                                'order' => 'DESC',
                             )
                     );
                 }
@@ -137,16 +140,22 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                 $entries = get_posts(
                         array(
                             'post_type' => 'shop_order_placehold',
-                            'numberposts' => -1,
+                            'numberposts' => $limit ? $limit : -1,
+                            'offset' => $offset,
                             'post_status' => 'any',
+                            'orderby' => 'ID',
+                            'order' => 'DESC',
                         )
                 );
             } else {
                 $entries = get_posts(
                         array(
                             'post_type' => $item_id,
-                            'numberposts' => -1,
+                            'numberposts' => $limit ? $limit : -1,
+                            'offset' => $offset,
                             'post_status' => 'any',
+                            'orderby' => 'ID',
+                            'order' => 'DESC',
                         )
                 );
             }
@@ -353,7 +362,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
 
     public function load_filters() {
         add_filter('e2pdf_extension_mcp_instructions', array($this, 'filter_e2pdf_extension_mcp_instructions'));
-        add_filter('woocommerce_product_file_download_path', array($this, 'filter_woocommerce_product_file_download_path'), 10, 3);
+        add_filter('woocommerce_product_file_download_path', array($this, 'filter_woocommerce_product_file_download_path'), 10, 2);
         add_filter('woocommerce_short_description', array($this, 'filter_content_custom'));
         add_filter('the_content', array($this, 'filter_the_content'), 10, 2);
         add_filter('woocommerce_email_attachments', array($this, 'filter_woocommerce_email_attachments'), 10, 4);
@@ -1479,7 +1488,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
         return $product_attribute;
     }
 
-    public function filter_woocommerce_product_file_download_path($file_path, $product, $download_id) {
+    public function filter_woocommerce_product_file_download_path($file_path, $product) {
         $file_path = $this->filter_content($file_path, $product->get_id(), true);
         return $file_path;
     }

@@ -13,6 +13,16 @@ if (!defined('ABSPATH')) {
 
 class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
+    // filter atts
+    private function filter_atts($tag, $atts) {
+        $hash = $this->helper->load('shortcode')->get_hash_data((array) $atts);
+        $atts = apply_filters('e2pdf_model_shortcode_' . $tag . '_atts', $atts);
+        if ($hash && is_array($atts) && !$this->helper->load('shortcode')->get_hash_data($atts)) {
+            $atts['hash'] = $this->helper->load('shortcode')->hash($hash['keys'], $hash['context'], $atts);
+        }
+        return $atts;
+    }
+
     // e2pdf-attachment
     public function e2pdf_attachment($atts = []) {
 
@@ -22,7 +32,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
             return $response;
         }
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_attachment_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_attachment', $atts);
         $attributes = (new Helper_E2pdf_Atts())->load($atts);
 
         if ($attributes->get('pdf') || $attributes->get('attachment_id') || $attributes->get('file_id')) {
@@ -159,7 +169,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $response = '';
         $iframe_download = false;
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_download_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_download', $atts);
         $attributes = (new Helper_E2pdf_Atts())->load($atts);
 
         $target = $attributes->get('target', '_blank');
@@ -589,7 +599,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         unset($atts['pdf']);
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_save_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_save', $atts);
         $attributes = (new Helper_E2pdf_Atts())->load($atts);
 
         if (!$attributes->get('apply') || !$attributes->get('id') || (!$attributes->get('dataset') && !$attributes->get('dataset2'))) {
@@ -1136,7 +1146,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
             return $response;
         }
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_zapier_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_zapier', $atts);
         $attributes = (new Helper_E2pdf_Atts())->load($atts);
 
         if (!$attributes->get('webhook')) {
@@ -1422,7 +1432,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $response = '';
         $name = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_view_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_view', $atts);
         $attributes = (new Helper_E2pdf_Atts())->load($atts);
 
         $style = $attributes->get('style');
@@ -2035,7 +2045,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
             return $response;
         }
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_adobesign_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_adobesign', $atts);
         $attributes = (new Helper_E2pdf_Atts())->load($atts);
 
         if (!$attributes->get('apply') || !$attributes->get('id') || (!$attributes->get('dataset') && !$attributes->get('dataset2'))) {
@@ -2185,7 +2195,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         }
 
         $response = $value;
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_format_number_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_format_number', $atts);
 
         $dec_point = isset($atts['dec_point']) ? $atts['dec_point'] : '.';
         $thousands_sep = isset($atts['thousands_sep']) ? $atts['thousands_sep'] : '';
@@ -2229,7 +2239,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         $response = trim(strtolower($value));
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_format_date_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_format_date', $atts);
 
         $format = isset($atts['format']) ? $atts['format'] : get_option('date_format');
         $offset = isset($atts['offset']) ? $atts['offset'] : false;
@@ -2313,7 +2323,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         }
 
         $response = $value;
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_format_output_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_format_output', $atts);
 
         $explode = isset($atts['explode']) ? $atts['explode'] : false;
         $explode_filter = isset($atts['explode_filter']) ? $atts['explode_filter'] : false;
@@ -2930,7 +2940,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
             return '';
         }
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_user_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_user', $atts);
 
         $id = isset($atts['id']) ? $atts['id'] : '0';
 
@@ -3143,7 +3153,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         $response = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_content_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_content', $atts);
 
         $id = isset($atts['id']) ? $atts['id'] : false;
         $key = isset($atts['key']) ? $atts['key'] : false;
@@ -3176,7 +3186,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
     // e2pdf-exclude
     public function e2pdf_exclude($atts = [], $value = '') {
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_exclude_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_exclude', $atts);
         $attributes = (new Helper_E2pdf_Atts())->load($atts);
         return $attributes->get('apply') ? '' : apply_filters('the_content', $value);
     }
@@ -3191,7 +3201,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $post_meta = false;
         $response = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_wp_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_wp', $atts);
 
         $id = isset($atts['id']) ? $atts['id'] : false;
         $key = isset($atts['key']) ? $atts['key'] : false;
@@ -3586,7 +3596,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $post_meta = false;
         $response = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_posts_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_posts', $atts);
 
         $path = isset($atts['path']) ? $atts['path'] : false;
         $explode = isset($atts['explode']) ? $atts['explode'] : false;
@@ -3790,7 +3800,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $post_meta = false;
         $response = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_users_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_users', $atts);
 
         $path = isset($atts['path']) ? $atts['path'] : false;
         $explode = isset($atts['explode']) ? $atts['explode'] : false;
@@ -3899,7 +3909,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $post_meta = false;
         $response = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_wc_product_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_wc_product', $atts);
 
         $id = isset($atts['id']) ? $atts['id'] : false;
         $index = isset($atts['index']) ? $atts['index'] : false;
@@ -4847,7 +4857,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $post_meta = false;
         $response = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_wc_order_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_wc_order', $atts);
 
         $id = isset($atts['id']) ? $atts['id'] : false;
         $key = isset($atts['key']) ? $atts['key'] : false;
@@ -5662,7 +5672,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $post_meta = false;
         $response = '';
 
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_wc_cart_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_wc_cart', $atts);
 
         $id = isset($atts['id']) ? $atts['id'] : false;
         $key = isset($atts['key']) ? $atts['key'] : false;
@@ -6731,7 +6741,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
     // e2pdf-filter
     public function e2pdf_filter($atts = [], $value = '') {
-        $atts = apply_filters('e2pdf_model_shortcode_e2pdf_filter_atts', $atts);
+        $atts = $this->filter_atts('e2pdf_filter', $atts);
         if ($value) {
             $search = ['[', ']', '&#091;', '&#093;'];
             $replace = ['&#91;', '&#93;', '&#91;', '&#93;'];

@@ -136,10 +136,10 @@ class Extension_E2pdf_Forminator extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         $datasets = array();
         if (class_exists('Forminator_API') && $item_id) {
-            $entries = Forminator_API::get_entries($item_id);
+            $entries = Forminator_API::get_entries($item_id, $limit, $limit ? (int) ($offset / $limit) + 1 : 1);
             $this->set('item', $item_id);
             foreach ($entries as $key => $entry) {
                 $this->set('dataset', $entry->entry_id);

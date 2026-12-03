@@ -262,11 +262,11 @@ class Extension_E2pdf_Metform extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item_id = false, $name = false) {
+    public function datasets($item_id = false, $name = false, $offset = 0, $limit = 0) {
         global $wpdb;
 
         $datasets = array();
-        $entries = $wpdb->get_results($wpdb->prepare('SELECT `post_id`  FROM `' . $wpdb->prefix . "postmeta` WHERE `meta_key` = 'metform_entries__form_id' AND `meta_value` = %d ORDER BY `post_id` DESC", $item_id), OBJECT);
+        $entries = $wpdb->get_results($wpdb->prepare('SELECT `post_id`  FROM `' . $wpdb->prefix . "postmeta` WHERE `meta_key` = 'metform_entries__form_id' AND `meta_value` = %d ORDER BY `post_id` DESC" . ($limit ? ' LIMIT ' . (int) $offset . ', ' . (int) $limit : ''), $item_id), OBJECT);
         $this->set('item', $item_id);
         foreach ($entries as $key => $entry) {
             $this->set('dataset', $entry->post_id);

@@ -168,13 +168,13 @@ class Model_E2pdf_Extension extends Model_E2pdf_Model {
     }
 
     // datasets
-    public function datasets($item = false, $name = false) {
+    public function datasets($item = false, $name = false, $offset = 0, $limit = 0) {
         if ($this->extension() && method_exists($this->extension(), 'datasets')) {
             $filter = has_filter('e2pdf_pdf_render_filter');
             if (!$filter) {
                 $this->pre_render();
             }
-            $content = $this->extension()->datasets($item, $name);
+            $content = $this->extension()->datasets($item, $name, $offset, $limit);
             if (!$filter) {
                 $this->after_render();
             }
