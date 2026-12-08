@@ -424,7 +424,7 @@ class Controller_E2pdf extends Helper_E2pdf_View {
         if (isset($filters['s']) && $filters['s']) {
             $condition['title'] = array(
                 'condition' => 'LIKE',
-                'value' => '%%' . $filters['s'] . '%%',
+                'value' => '%%' . $wpdb->esc_like($filters['s']) . '%%',
                 'type' => '%s',
             );
         }
@@ -713,7 +713,7 @@ class Controller_E2pdf extends Helper_E2pdf_View {
                             $content['datasets'][$key]['actions'][] = sprintf('<a target="_blank" class="e2pdf-link" href="%s">%s</a>', $actions->view, __('View Dataset', 'e2pdf'));
                         }
                         if (isset($actions->delete) && $actions->delete) {
-                            $content['datasets'][$key]['actions'][] = sprintf('<a target="_blank" class="e2pdf-link e2pdf-delete-item" href="javascript:void(0);" template="%s" dataset="%s" _wpnonce="%s">%s</a>', $template_id, $dataset_id, wp_create_nonce('e2pdf'), __('Delete Dataset', 'e2pdf'));
+                            $content['datasets'][$key]['actions'][] = sprintf('<a target="_blank" class="e2pdf-link e2pdf-delete-item" href="javascript:void(0);" template="%s" dataset="%s" _wpnonce="%s">%s</a>', $template_id, esc_attr($dataset_id), wp_create_nonce('e2pdf'), __('Delete Dataset', 'e2pdf'));
                         }
                         $content['export'] = true;
                     } else {

@@ -351,7 +351,7 @@ class Model_E2pdf_Loader extends Model_E2pdf_Model {
     // release candidate updates
     public function filter_pre_set_site_transient_update_plugins($transient) {
 
-        if (!is_object($transient)) {
+        if (!is_object($transient) || !class_exists('Model_E2pdf_Api')) {
             return $transient;
         }
 

@@ -1073,6 +1073,9 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
             $select->url = '';
             $select->name = __('--- Select ---', 'e2pdf');
             array_unshift($content, $select);
+            foreach ($content as $item) {
+                $item->name = esc_html($item->name);
+            }
             $response = array(
                 'content' => $content,
             );
@@ -2162,13 +2165,13 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
         if (isset($filters['s']) && $filters['s']) {
             $condition['title'] = array(
                 'condition' => 'LIKE',
-                'value' => '%%' . $filters['s'] . '%%',
+                'value' => '%%' . $wpdb->esc_like($filters['s']) . '%%',
                 'type' => '%s',
                 'or' => array(
                     array(
                         'ID' => array(
                             'condition' => 'LIKE',
-                            'value' => '%%' . $filters['s'] . '%%',
+                            'value' => '%%' . $wpdb->esc_like($filters['s']) . '%%',
                             'type' => '%s',
                         ),
                     ),

@@ -1728,8 +1728,8 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
     // get wm element
     public function get_vm_element($name, $id) {
         $element = '<div>';
-        $element .= '<label>' . $name . ':</label>';
-        $element .= '<input type="text" name=\'[' . $id . ']\' value=\'[' . $id . ']\' class="e2pdf-w100">';
+        $element .= '<label>' . esc_html($name) . ':</label>';
+        $element .= '<input type="text" name="' . esc_attr('[' . $id . ']') . '" value="' . esc_attr('[' . $id . ']') . '" class="e2pdf-w100">';
         $element .= '</div>';
         return $element;
     }

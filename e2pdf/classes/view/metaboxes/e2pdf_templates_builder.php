@@ -56,6 +56,9 @@ if (!defined('ABSPATH')) {
         <div class="e2pdf-build-panel">
 
             <div class="e2pdf-mt5">
+                <label>
+                    <?php _e('Attachments', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>" data-name="attachments"></span>:
+                </label>
                 <?php
                 $this->render('field', 'textarea', array(
                     'field' => array(

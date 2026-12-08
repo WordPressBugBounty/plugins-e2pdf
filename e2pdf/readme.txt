@@ -5,7 +5,7 @@ Tags: pdf, form, forms, email, document, formidable, forminator, gravity, wpform
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.1
-Stable tag: 2.01.00
+Stable tag: 2.01.02
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -143,6 +143,18 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Viewing the Email PDF Attachment
 
 == Changelog ==
+
+= 2.01.02 =
+*Release Date - December 08, 2026*
+
+* Add: Visual Mapper for Actions, Conditions, Settings and Properties
+* Improvement: Security
+* Improvement: UI/UX
+
+= 2.01.01 =
+*Release Date - December 07, 2026*
+
+* Fix: Fatal error in some cases
 
 = 2.01.00 =
 *Release Date - December 07, 2026*

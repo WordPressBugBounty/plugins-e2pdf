@@ -1609,6 +1609,20 @@ a.e2pdf-vm-element:hover {
     opacity: 0.4;
 }
 
+.e2pdf-vm-insert.dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: #787c82;
+    margin: 0 2px;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.e2pdf-vm-insert.dashicons:hover {
+    color: #2271b1;
+}
+
 .e2pdf-vm-item {
     padding: 0 5px;
     vertical-align: bottom;

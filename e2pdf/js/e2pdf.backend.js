@@ -272,12 +272,6 @@ var e2pdf = {
                 return typeof val === 'undefined' || val != '1' ? def : val;
         }
         },
-        // e2pdf.helper.toHtml
-        toHtml: function (value) {
-            var div = document.createElement('div');
-            div.innerHTML = value;
-            return (div.innerHTML);
-        },
         stripHTML: function (html, ...args) {
             return html.replace(/<(\/?)(\w+)[^>]*\/?>/g, (_, endMark, tag) => {
                 return args.includes(tag) ? '<' + endMark + tag + '>' : '';
@@ -1379,7 +1373,7 @@ var e2pdf = {
                     }
                     break;
                 case 'e2pdf_visual_mapper':
-                    el.html(result);
+                    el.html(window.DOMPurify ? window.DOMPurify.sanitize(result, {SANITIZE_DOM: false, FORCE_BODY: true}) : result);
                     var height = el.outerHeight();
                     e2pdf.visual.mapper.markup();
                     if (window.ResizeObserver) {
@@ -1848,10 +1842,11 @@ var e2pdf = {
     dialog: {
         top: null,
         left: null,
-        center: true,
         // e2pdf.dialog.create
         create: function (el) {
-            e2pdf.dialog.close();
+            if (el.attr('data-modal') !== 'visual-mapper') {
+                e2pdf.dialog.close();
+            }
             var modal = el.attr('data-modal');
             var title = el.attr('data-modal-title');
             var noclose = false;
@@ -2440,6 +2435,7 @@ var e2pdf = {
                     of: window,
                     open: function (event, ui) {
                         jQuery('html').css('overflow', 'hidden');
+                        jQuery(this).dialog('widget').draggable('option', 'containment', 'window');
                         jQuery('.e2pdf-dialog').css('min-height', '150');
                         if (noclose) {
                             jQuery(".ui-dialog-titlebar-close", ui.dialog | ui).off().click(function (e) {
@@ -2447,7 +2443,7 @@ var e2pdf = {
                                 e.preventDefault();
                             });
                         } else {
-                            jQuery('.ui-widget-overlay').bind('click', function ()
+                            jQuery('.ui-widget-overlay').last().bind('click', function ()
                             {
                                 if (!confirm(e2pdf.lang.get('Changes will not be saved! Continue?'))) {
                                     return;
@@ -2490,7 +2486,7 @@ var e2pdf = {
                                     )
                                     );
                         } else if (modal === 'visual-mapper') {
-                            jQuery(".ui-dialog-titlebar").after(
+                            jQuery(this).before(
                                     jQuery('<div>', {'class': 'e2pdf-dialog-over'}).append(
                                     jQuery('<div>', {'class': 'e2pdf-ib e2pdf-w100'}).append(
                                     jQuery('<div>', {'class': 'e2pdf-ib e2pdf-w40 e2pdf-pr10'}).append(
@@ -2517,36 +2513,36 @@ var e2pdf = {
                                     )
                                     );
                         }
-                        jQuery('.e2pdf-dialog').find('.ui-dialog-content').css({'max-height': Math.min(height, jQuery(window).height() - 200)});
+                        jQuery(this).css({'max-height': Math.min(height, jQuery(window).height() - 200)});
                         e2pdf.initEditors();
                     },
                     closeOnEscape: modal === 'welcome-screen' || modal === 'tpl-options' ? false : true,
-                    beforeClose: function (event, ui) {
-                        e2pdf.dialog.center = true;
-                    },
                     dragStop: function (event, ui) {
-                        e2pdf.dialog.center = false;
+                        e2pdf.dialog.store(jQuery(this));
                     },
                     resizeStart: function (event, ui) {
                     },
                     resize: function (event, ui) {
-                        var max_height = jQuery('.e2pdf-dialog').height();
+                        var dialog = jQuery(this).dialog('widget');
+                        var max_height = dialog.height();
                         var min_height = 0;
-                        if (jQuery('.e2pdf-dialog').find('.ui-dialog-titlebar').length > 0) {
-                            min_height += jQuery('.e2pdf-dialog').find('.ui-dialog-titlebar').outerHeight();
+                        if (dialog.find('.ui-dialog-titlebar').length > 0) {
+                            min_height += dialog.find('.ui-dialog-titlebar').outerHeight();
                         }
-                        if (jQuery('.e2pdf-dialog').find('.e2pdf-dialog-over').length > 0) {
-                            min_height += jQuery('.e2pdf-dialog').find('.e2pdf-dialog-over').outerHeight();
+                        if (dialog.find('.e2pdf-dialog-over').length > 0) {
+                            min_height += dialog.find('.e2pdf-dialog-over').outerHeight();
                         }
-                        jQuery('.e2pdf-dialog').css('min-height', Math.max(150, min_height + 50));
-                        jQuery('.e2pdf-dialog').find('.ui-dialog-content').css({'max-height': max_height - min_height});
+                        dialog.css('min-height', Math.max(150, min_height + 50));
+                        jQuery(this).css({'max-height': max_height - min_height});
                     },
                     resizeStop: function (event, ui) {
-                        e2pdf.dialog.center = false;
+                        e2pdf.dialog.store(jQuery(this));
                     },
                     close: function (event, ui)
                     {
-                        jQuery('html').css('overflow', 'auto');
+                        if (jQuery('.e2pdf-dialog').length === 1) {
+                            jQuery('html').css('overflow', 'auto');
+                        }
                         if (jQuery(this).find('.wp-color-result.wp-picker-open').length > 0) {
                             jQuery(this).find('.wp-color-result.wp-picker-open').each(function () {
                                 jQuery(this).click();
@@ -2581,16 +2577,39 @@ var e2pdf = {
                 jQuery('.ui-dialog-content').dialog('close');
             }
         },
+        // e2pdf.dialog.store
+        store: function (content) {
+            var dialog = content.dialog('widget');
+            var free_x = jQuery(window).width() - dialog.outerWidth();
+            var free_y = jQuery(window).height() - dialog.outerHeight();
+            content.data('e2pdf-position', {
+                x: free_x > 0 ? dialog.position().left / free_x : 0.5,
+                y: free_y > 0 ? dialog.position().top / free_y : 0.5
+            });
+        },
         // e2pdf.dialog.rebuild
-
         rebuild: function () {
-            if (jQuery('.e2pdf-dialog').not('.ui-dialog-resizing').length > 0) {
-                if (jQuery('.e2pdf-dialog').width() > jQuery(window).width()) {
-                    jQuery('.e2pdf-dialog').width(jQuery(window).width() - 100);
-                }
-                if (e2pdf.dialog.center) {
-                    jQuery('.e2pdf-dialog').find('.ui-dialog-content').dialog('option', 'position', {my: 'center', at: 'center', of: window});
-                }
+            var dialogs = jQuery('.e2pdf-dialog').not('.ui-dialog-resizing');
+            if (dialogs.length > 0) {
+                dialogs.each(function () {
+                    var dialog = jQuery(this);
+                    var content = dialog.find('.ui-dialog-content');
+                    var position = content.data('e2pdf-position') || {x: 0.5, y: 0.5};
+                    var window_width = jQuery(window).width();
+                    var window_height = jQuery(window).height();
+                    if (dialog.width() > window_width) {
+                        dialog.width(window_width - 100);
+                    }
+                    var over = dialog.outerHeight() - (window_height - 20);
+                    if (over > 0) {
+                        content.css('max-height', content.outerHeight() - over);
+                        dialog.outerHeight(window_height - 20);
+                    }
+                    dialog.css({
+                        left: Math.round(position.x * Math.max(0, window_width - dialog.outerWidth())),
+                        top: Math.round(position.y * Math.max(0, window_height - dialog.outerHeight()))
+                    });
+                });
                 e2pdf.visual.mapper.rebuild();
             }
         }
@@ -2799,7 +2818,7 @@ var e2pdf = {
                             } else if (group_field.type === 'hidden') {
                                 field = jQuery('<input>', {'type': 'hidden', 'name': group_field.key, 'value': group_field.value});
                             } else if (group_field.type === 'textarea') {
-                                label = jQuery('<div>', {'class': 'e2pdf-small e2pdf-label'}).html(group_field.name + ":");
+                                label = jQuery('<div>', {'class': 'e2pdf-small e2pdf-label'}).html(group_field.name).append(jQuery('<span>', {'class': 'dashicons dashicons-shortcode e2pdf-vm-insert', 'title': e2pdf.lang.get('Visual Mapper'), 'data-name': group_field.key}), ':');
                                 field = jQuery('<textarea>', {'name': group_field.key, 'class': 'e2pdf-w100', 'rows': '5'}).val(group_field.value);
                             } else if (group_field.type === 'checkbox') {
                                 label = jQuery('<div>', {'class': 'e2pdf-ib e2pdf-w50 e2pdf-small e2pdf-pr10 e2pdf-label'}).html(group_field.name + ":");
@@ -3313,6 +3332,10 @@ var e2pdf = {
                                     });
                                     break;
                             }
+                        }
+
+                        if ((group_field.type === 'text' || group_field.type === 'textarea') && jQuery.inArray('number', group_field.atts) === -1 && jQuery.inArray('readonly', group_field.atts) === -1) {
+                            label.html(group_field.name).append(jQuery('<span>', {'class': 'dashicons dashicons-shortcode e2pdf-vm-insert', 'title': e2pdf.lang.get('Visual Mapper'), 'data-name': group_field.key}), ':');
                         }
 
                         if (!wrap) {
@@ -7319,6 +7342,14 @@ var e2pdf = {
                                         break;
                                 }
                             }
+                            if (jQuery.inArray(group_field.key, ['value', 'group', 'option', 'options', 'link_url']) !== -1 && (group_field.type === 'text' || group_field.type === 'textarea')) {
+                                var vm_insert = jQuery('<span>', {'class': 'dashicons dashicons-shortcode e2pdf-vm-insert', 'title': e2pdf.lang.get('Visual Mapper'), 'data-name': group_field.key});
+                                if (classes.includes('e2pdf-hide-label')) {
+                                    block.children('label').html(group.name).append(vm_insert, ':');
+                                } else {
+                                    label.html(group_field.name).append(vm_insert, ':');
+                                }
+                            }
                             if (!wrap) {
                                 wrap = field;
                             } else {
@@ -7407,11 +7438,7 @@ var e2pdf = {
                     return '';
                 }
             } else if (properties.hasOwnProperty(key)) {
-                if (el.data('data-type') === 'e2pdf-page-number' && key == 'value') {
-                    return e2pdf.helper.toHtml(properties[key]);
-                } else {
-                    return properties[key];
-                }
+                return properties[key];
             } else {
                 return '';
         }
@@ -7447,6 +7474,7 @@ var e2pdf = {
                     if (group_field.key !== 'width' && group_field.key !== 'height' && jQuery.inArray('shared', group_field.atts) === -1) {
                         // disabled fields are not submitted and not turned into code editors
                         fields.find('[name="' + group_field.key + '"]').prop('disabled', true).removeClass('e2pdf-css-editor e2pdf-html-editor');
+                        fields.find('.e2pdf-vm-insert[data-name="' + group_field.key + '"]').remove();
                     }
                 }
             }
@@ -7491,7 +7519,7 @@ var e2pdf = {
                     if (typeof options !== 'undefined' && options.length > 0) {
                         for (var key in options) {
                             children.append(
-                                    jQuery('<option>', {'value': options[key].trim()}).html(options[key].trim())
+                                    jQuery('<option>', {'value': options[key].trim()}).text(options[key].trim())
                                     );
                         }
                     }
@@ -9908,6 +9936,15 @@ var e2pdf = {
                         e2pdf.visual.mapper.cursorPosEnd = el.find('.e2pdf-inner-element').prop('selectionEnd');
                         e2pdf.visual.mapper.cursorRange = null;
                     }
+                } else if (el.is('input:focus, textarea:focus')) {
+                    e2pdf.visual.mapper.cursorPosStart = el.prop('selectionStart');
+                    e2pdf.visual.mapper.cursorPosEnd = el.prop('selectionEnd');
+                    e2pdf.visual.mapper.cursorRange = null;
+                } else if (el.data('codemirror') && el.data('codemirror').codemirror.hasFocus()) {
+                    var codemirror = el.data('codemirror').codemirror;
+                    e2pdf.visual.mapper.cursorPosStart = codemirror.indexFromPos(codemirror.getCursor('from'));
+                    e2pdf.visual.mapper.cursorPosEnd = codemirror.indexFromPos(codemirror.getCursor('to'));
+                    e2pdf.visual.mapper.cursorRange = null;
                 } else {
                     e2pdf.visual.mapper.cursorPosStart = null;
                     e2pdf.visual.mapper.cursorPosEnd = null;
@@ -9996,7 +10033,30 @@ var e2pdf = {
             },
             // e2pdf.visual.mapper.apply
             apply: function (el) {
-                if (e2pdf.visual.mapper.selected) {
+                if (e2pdf.visual.mapper.selected && e2pdf.visual.mapper.selected.is('input, textarea')) {
+                    var name = e2pdf.helper.getString(jQuery.inArray(e2pdf.visual.mapper.selected.attr('name'), ['option', 'options']) !== -1 ? el.data('value') : el.data('name'));
+                    var codemirror = e2pdf.visual.mapper.selected.data('codemirror') ? e2pdf.visual.mapper.selected.data('codemirror').codemirror : null;
+                    var value = codemirror ? codemirror.getValue() : e2pdf.visual.mapper.selected.val();
+                    if (e2pdf.static.vm.replace) {
+                        value = name;
+                        var position = value.length;
+                    } else if (e2pdf.visual.mapper.cursorPosStart !== null && e2pdf.visual.mapper.cursorPosEnd !== null) {
+                        value = value.substring(0, e2pdf.visual.mapper.cursorPosStart) + name + value.substring(e2pdf.visual.mapper.cursorPosEnd);
+                        var position = e2pdf.visual.mapper.cursorPosStart + name.length;
+                        e2pdf.visual.mapper.cursorPosStart = position;
+                        e2pdf.visual.mapper.cursorPosEnd = position;
+                    } else {
+                        value += name;
+                        var position = value.length;
+                    }
+                    if (codemirror) {
+                        codemirror.setValue(value);
+                        codemirror.setCursor(codemirror.posFromIndex(position));
+                    } else {
+                        e2pdf.visual.mapper.selected.val(value).trigger('change');
+                        e2pdf.visual.mapper.selected[0].setSelectionRange(position, position);
+                    }
+                } else if (e2pdf.visual.mapper.selected) {
                     var history = [];
                     history.push(e2pdf.visual.mapper.selected.clone(true));
                     e2pdf.history.set('element_change', history);
@@ -10056,7 +10116,7 @@ var e2pdf = {
                     }
                 }
                 if (e2pdf.static.vm.close) {
-                    e2pdf.dialog.close();
+                    jQuery('.e2pdf-dialog-visual-mapper .ui-dialog-content').dialog('close');
                 }
             }
         }
@@ -10786,6 +10846,19 @@ jQuery(document).ready(function () {
             var selected = e2pdf.element.selected[key];
             e2pdf.visual.mapper.init(selected);
         }
+    });
+    jQuery(document).on('mousedown', '.e2pdf-vm-insert', function (e) {
+        e.preventDefault();
+        if (e.which !== 1) {
+            return;
+        }
+        var wrapper = jQuery(this).closest('.post-attributes-label-wrapper');
+        var fields = wrapper.length > 0 ? wrapper.nextUntil('.post-attributes-label-wrapper').find('input[type="text"]').filter(':visible') : jQuery(this).closest('form').find('[name="' + jQuery(this).attr('data-name') + '"]');
+        if (jQuery(document.activeElement).closest(fields.parent()).length === 0) {
+            document.activeElement.blur();
+        }
+        var field = fields.filter(':focus');
+        e2pdf.visual.mapper.init(field.length > 0 ? field : fields.first());
     });
     document.addEventListener('selectionchange', function () {
         if (jQuery('.e2pdf-focused').length == 1 && jQuery('.e2pdf-focused').first().data('data-type') === 'e2pdf-html' && !jQuery('.e2pdf-focused').first().find('.e2pdf-html').is('textarea')) {

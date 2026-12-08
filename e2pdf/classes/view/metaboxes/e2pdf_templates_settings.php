@@ -158,7 +158,7 @@ if (!defined('ABSPATH')) {
             <div class="e2pdf-options-panel">
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Dataset Title', 'e2pdf'); ?>:
+                        <?php _e('Dataset Title', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div id="e2pdf-item-dataset-title" class="<?php echo $this->view->template->get('item') == '-2' ? 'e2pdf-hide' : ''; ?>">
@@ -201,7 +201,7 @@ if (!defined('ABSPATH')) {
                 </div>
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Button Title', 'e2pdf'); ?>:
+                        <?php _e('Button Title', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -218,7 +218,7 @@ if (!defined('ABSPATH')) {
                 </div>
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Dynamic PDF Source', 'e2pdf'); ?>:
+                        <?php _e('Dynamic PDF Source', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -316,7 +316,7 @@ if (!defined('ABSPATH')) {
             <div class="e2pdf-options-panel">
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('PDF Name', 'e2pdf'); ?>:
+                        <?php _e('PDF Name', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -333,7 +333,7 @@ if (!defined('ABSPATH')) {
                 </div>
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('PDF Local Name', 'e2pdf'); ?>:
+                        <?php _e('PDF Local Name', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -488,7 +488,7 @@ if (!defined('ABSPATH')) {
             <div class="e2pdf-options-panel">
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Title', 'e2pdf'); ?>:
+                        <?php _e('Title', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -506,7 +506,7 @@ if (!defined('ABSPATH')) {
 
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Subject', 'e2pdf'); ?>:
+                        <?php _e('Subject', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -524,7 +524,7 @@ if (!defined('ABSPATH')) {
 
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Author', 'e2pdf'); ?>:
+                        <?php _e('Author', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -541,7 +541,7 @@ if (!defined('ABSPATH')) {
                 </div>
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Keywords', 'e2pdf'); ?>:
+                        <?php _e('Keywords', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -581,7 +581,7 @@ if (!defined('ABSPATH')) {
             <div class="e2pdf-options-panel">
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('PDF Open Password', 'e2pdf'); ?>:
+                        <?php _e('PDF Open Password', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
                 </p>
                 <div>
@@ -599,7 +599,7 @@ if (!defined('ABSPATH')) {
 
                 <p class="post-attributes-label-wrapper">
                     <label>
-                        <?php _e('Permissions Owner Password', 'e2pdf'); ?>:
+                        <?php _e('Permissions Owner Password', 'e2pdf'); ?> <span class="dashicons dashicons-shortcode e2pdf-vm-insert" title="<?php esc_attr_e('Visual Mapper', 'e2pdf'); ?>"></span>:
                     </label>
 
                 </p>
