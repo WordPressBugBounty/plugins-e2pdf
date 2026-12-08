@@ -224,14 +224,10 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
             $this->close_tab_response();
         } else {
             if (wp_verify_nonce(isset($preview['_wpnonce']) ? $preview['_wpnonce'] : '', 'e2pdf_templates')) {
-                $type = isset($_GET['type']) ? sanitize_text_field(wp_unslash($_GET['type'])) : false;
-                $request = $this->preview_template($preview, $type);
+                $request = $this->preview_template($preview);
                 if (isset($request['error'])) {
                     $this->add_notification('error', $request['error']);
                     $this->render('blocks', 'notifications');
-                } elseif ($type == 'php') {
-                    $this->download_response('php', $request['file'], 'template');
-                    exit;
                 } else {
                     $this->download_response($request['format'], $request['file'], $request['name'], 'inline', false, true);
                     exit;
@@ -1820,7 +1816,7 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
     }
 
     // preview template
-    public function preview_template($data = array(), $type = false) {
+    public function preview_template($data = array()) {
         $pages = $data['pages'];
         $template = new Model_E2pdf_Template();
         foreach ($data as $key => $value) {
@@ -1936,7 +1932,7 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
         $template->set('pages', $preview_pages);
         $template->load_fonts();
 
-        $request = $template->render($type == 'php' ? 'php' : false);
+        $request = $template->render();
         if (!isset($request['error'])) {
             $request['name'] = $template->get_name();
             $request['format'] = $template->get('format');

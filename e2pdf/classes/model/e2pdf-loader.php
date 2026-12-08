@@ -1093,7 +1093,7 @@ class Model_E2pdf_Loader extends Model_E2pdf_Model {
 
         if (get_option('e2pdf_version') === false) {
             update_option('e2pdf_download_loader', '1');
-            update_option('e2pdf_api_protocol', '1');
+            update_option('e2pdf_api_protocol', (function_exists('sodium_crypto_box_seal') || file_exists(ABSPATH . WPINC . '/sodium_compat/autoload.php')) ? '2' : '1');
         }
 
         if (class_exists('TRP_Translate_Press')) {
@@ -1123,6 +1123,10 @@ class Model_E2pdf_Loader extends Model_E2pdf_Model {
             } else {
                 update_option('e2pdf_ssl_verify', '1');
             }
+        }
+
+        if (get_option('e2pdf_processor') == '2') {
+            update_option('e2pdf_processor', '0');
         }
 
         if (get_option('e2pdf_version') !== $this->helper->get('version')) {

@@ -159,52 +159,9 @@ class Helper_E2pdf_Atts {
         }
 
         if (false !== strpos($button_title, '<')) {
-            $button_title = wp_kses_post(
-                    $button_title,
-                    apply_filters(
-                            'e2pdf_helper_filter_button_title',
-                            array(
-                                'img' => array(
-                                    'src' => true,
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'span' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'div' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'br' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'p' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'i' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'strong' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'b' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                                'em' => array(
-                                    'class' => true,
-                                    'style' => true,
-                                ),
-                            )
-                    )
-            );
+            $button_title = wp_kses_post($button_title);
         }
+        
         return $button_title;
     }
 }

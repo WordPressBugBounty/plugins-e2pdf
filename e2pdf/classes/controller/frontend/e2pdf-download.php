@@ -346,7 +346,7 @@ class Controller_Frontend_E2pdf_Download extends Helper_E2pdf_View {
                     $template->fill();
                     $request = $template->render();
                     if (isset($request['error'])) {
-                        wp_die($request['error']);
+                        wp_die(wp_kses_post($request['error']));
                     } elseif ($request['file'] === '') {
                         wp_die(__('Something went wrong!', 'e2pdf'));
                     } else {

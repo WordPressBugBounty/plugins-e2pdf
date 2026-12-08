@@ -742,13 +742,13 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
     }
 
     // render
-    public function render($type = false) {
+    public function render() {
 
         $model_e2pdf_api = new Model_E2pdf_Api();
         $model_e2pdf_font = new Model_E2pdf_Font();
 
         $fonts = [];
-        if (get_option('e2pdf_cache_fonts', '1') && $type != 'php') {
+        if (get_option('e2pdf_cache_fonts', '1')) {
             $cached_fonts = get_option('e2pdf_cached_fonts', []);
             if ($this->get('fonts')) {
                 $uncached_fonts = [];
@@ -848,23 +848,6 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
             'fonts' => $fonts,
             'attachments' => $this->helper->load('attachments')->get_attachments($this->get('attachments'), $this->extension),
         ];
-
-        if ($type == 'php') {
-            $model_e2pdf_convert = new Model_E2pdf_Convert();
-            $file = '<?php' . PHP_EOL;
-            $file .= 'function e2pdf_template() {' . PHP_EOL;
-            $file .= '$template = [' . PHP_EOL;
-            $file .= $model_e2pdf_convert->toPHP($data);
-            $file .= '];' . PHP_EOL;
-            $file .= 'return $template;' . PHP_EOL;
-            $file .= '}';
-            if ($file) {
-                $response['file'] = $file;
-            } else {
-                $response['error'] = __('Something went wrong!', 'e2pdf');
-            }
-            return $response;
-        }
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
         $cached_pdf = md5(json_encode($data));

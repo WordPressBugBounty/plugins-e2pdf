@@ -103,18 +103,6 @@ class Helper_E2pdf_View {
                     $this->handle_404();
                 }
             }
-        } elseif ($this->page == 'e2pdf-activation') {
-            if (get_transient('e2pdf_activation_key')) {
-                $activation_key = get_transient('e2pdf_activation_key');
-                if ($this->get->get('key') == $activation_key) {
-                    if (ob_get_length() > 0) {
-                        while (@ob_end_clean());
-                    }
-                    header('Content-Type: text/plain');
-                    echo $activation_key;
-                    die();
-                }
-            }
         }
     }
 
@@ -153,7 +141,7 @@ class Helper_E2pdf_View {
     // redirect
     public function redirect($location) {
         if (headers_sent()) {
-            die("<script>window.location='{$location}';</script>");
+            die('<script>window.location=' . wp_json_encode(esc_url_raw($location)) . ';</script>');
         } else {
             wp_redirect($location);
             exit();
@@ -258,6 +246,7 @@ class Helper_E2pdf_View {
         status_header(200);
         header('Content-Transfer-Encoding: binary');
         header('X-Robots-Tag: noindex, nofollow');
+        header('X-Content-Type-Options: nosniff');
         switch ($format) {
             case 'pdf':
                 if ($content_length) {
@@ -325,25 +314,14 @@ class Helper_E2pdf_View {
                 }
                 header('Content-Type: text/xml');
                 break;
-            case 'txt':
-                if (!$disposition) {
-                    $disposition = 'attachment';
-                }
-                if (isset($_SERVER['HTTP_USER_AGENT']) && stripos($_SERVER['HTTP_USER_AGENT'], 'Safari') !== false) {
-                    header("Content-Disposition: {$disposition}; filename*=UTF-8''{$name}.txt");
-                } else {
-                    header("Content-Disposition: {$disposition}; filename=\"{$name}.txt\"");
-                }
-                header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-                break;
             case 'doc':
                 if (!$disposition) {
                     $disposition = 'attachment';
                 }
                 if (isset($_SERVER['HTTP_USER_AGENT']) && stripos($_SERVER['HTTP_USER_AGENT'], 'Safari') !== false) {
-                    header("Content-Disposition: {$disposition}; filename*=UTF-8''{$name}.txt");
+                    header("Content-Disposition: {$disposition}; filename*=UTF-8''{$name}.doc");
                 } else {
-                    header("Content-Disposition: {$disposition}; filename=\"{$name}.txt\"");
+                    header("Content-Disposition: {$disposition}; filename=\"{$name}.doc\"");
                 }
                 header('Content-Type: application/msword');
                 break;
@@ -352,24 +330,15 @@ class Helper_E2pdf_View {
                     $disposition = 'attachment';
                 }
                 if (isset($_SERVER['HTTP_USER_AGENT']) && stripos($_SERVER['HTTP_USER_AGENT'], 'Safari') !== false) {
-                    header("Content-Disposition: {$disposition}; filename*=UTF-8''{$name}.txt");
+                    header("Content-Disposition: {$disposition}; filename*=UTF-8''{$name}.docx");
                 } else {
-                    header("Content-Disposition: {$disposition}; filename=\"{$name}.txt\"");
+                    header("Content-Disposition: {$disposition}; filename=\"{$name}.docx\"");
                 }
-                header('Content-Type: text/html');
-                break;
-            case 'php':
-                if (!$disposition) {
-                    $disposition = 'attachment';
-                }
-                if (isset($_SERVER['HTTP_USER_AGENT']) && stripos($_SERVER['HTTP_USER_AGENT'], 'Safari') !== false) {
-                    header("Content-Disposition: {$disposition}; filename*=UTF-8''{$name}.php");
-                } else {
-                    header("Content-Disposition: {$disposition}; filename=\"{$name}.php\"");
-                }
-                header('Content-Type: text/html');
+                header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
                 break;
             default:
+                header("Content-Disposition: attachment; filename=\"{$name}\"");
+                header('Content-Type: application/octet-stream');
                 break;
         }
 

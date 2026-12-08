@@ -39,6 +39,21 @@ class Controller_E2pdf_Debug extends Helper_E2pdf_View {
             $disabled_functions = [];
         }
         $this->view('disabled_functions', $disabled_functions);
+        global $wpdb;
+        $db_status = true;
+        foreach ($this->helper->load('db')->db_structure($wpdb->prefix, true) as $table) {
+            if (!$table['check']) {
+                $db_status = false;
+                break;
+            }
+            foreach ($table['columns'] as $column) {
+                if (empty($column['check'])) {
+                    $db_status = false;
+                    break 2;
+                }
+            }
+        }
+        $this->view('db_status', $db_status);
     }
 
     // url: admin.php?page=e2pdf-debug&action=db
@@ -71,11 +86,6 @@ class Controller_E2pdf_Debug extends Helper_E2pdf_View {
         }
         $this->view('db_structure', $this->helper->load('db')->db_structure($wpdb->prefix, true));
         $this->view('db_check_collate', $this->helper->load('db')->db_check_collate($wpdb->prefix));
-    }
-
-    // url: admin.php?page=e2pdf-debug&action=phpinfo
-    public function phpinfo_action() {
-        $this->view('phpinfo', $this->get_php_info());
     }
 
     // url: admin.php?page=e2pdf-debug&action=requests
@@ -142,15 +152,5 @@ class Controller_E2pdf_Debug extends Helper_E2pdf_View {
             ];
         }
         $this->view('connections', $connections);
-    }
-
-    // php info
-    public function get_php_info() {
-        ob_start();
-        phpinfo();
-        $contents = ob_get_contents();
-        ob_end_clean();
-        $php_info = (str_replace('module_Zend Optimizer', 'module_Zend_Optimizer', preg_replace('%^.*<body>(.*)</body>.*$%ms', '$1', $contents)));
-        return $php_info;
     }
 }

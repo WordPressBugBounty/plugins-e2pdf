@@ -10147,6 +10147,24 @@ jQuery(document).on('change', '.e2pdf-export-disposition input[type="radio"]', f
         jQuery(this).closest('form').attr('target', '_blank');
     }
 });
+jQuery(document).on('click', '.e2pdf-debug-download', function (e) {
+    var lines = [];
+    jQuery('.e2pdf-debug-info > li').each(function () {
+        var text = jQuery(this).text().replace(/\s+/g, ' ').trim();
+        if (text) {
+            lines.push(jQuery(this).children('h2').length > 0 ? "\n== " + text + " ==" : text);
+        }
+    });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([lines.join("\n").trim() + "\n"], {type: 'text/plain'}));
+    link.download = 'debug.log';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () {
+        URL.revokeObjectURL(link.href);
+    }, 1000);
+});
 jQuery(document).on('click', 'a.e2pdf-collapse', function (e) {
     var collapse = jQuery(this).attr('data-collapse');
     if (collapse) {

@@ -13,6 +13,9 @@ if (!defined('ABSPATH')) {
 
 class Model_E2pdf_Api extends Model_E2pdf_Model {
 
+    const API_PUBLIC_KEY = 'k2:/JamDP4QANAbuxa0zITn1IrYGO0xPr3JUaHGYWGVHTA=';
+    const API_VERSION = '2.01.00';
+
     protected $api;
 
     public function __construct() {
@@ -36,19 +39,18 @@ class Model_E2pdf_Api extends Model_E2pdf_Model {
                 return [];
             }
 
+            $api_version = apply_filters('e2pdf_api_version', self::API_VERSION);
             $api_protocol = get_option('e2pdf_api_protocol', '0');
-            $api_processor = get_option('e2pdf_debug', '0') && get_option('e2pdf_processor', '0') ? get_option('e2pdf_processor', '0') : '0';
-            if ($api_processor == '2') {
-                $api_version = '1.16.19';
-            } else {
-                $api_version = '2.00.05';
+            if ($api_protocol == '2' && version_compare((string) $api_version, '2.01.00', '<')) {
+                $api_protocol = '1';
             }
+            $api_processor = get_option('e2pdf_debug', '0') && get_option('e2pdf_processor', '0') == '1' ? '1' : '0';
 
             $data = [
                 'api_url' => $this->helper->get_site_url(),
                 'api_license_key' => $this->get_license(),
                 'api_processor' => apply_filters('e2pdf_api_processor', $api_processor),
-                'api_version' => apply_filters('e2pdf_api_version', $api_version),
+                'api_version' => $api_version,
                 'api_protocol' => $api_protocol,
             ];
             if (!$api_server) {
@@ -103,7 +105,25 @@ class Model_E2pdf_Api extends Model_E2pdf_Model {
             if (!empty($this->get('data'))) {
                 $data = array_merge($data, $this->get('data'));
             }
-            if ($api_action === 'template/upload2') {
+            $encryption = false;
+            $body = false;
+            if ($api_protocol == '2') {
+                $encryption = $this->encrypt(http_build_query($data));
+                if (!$encryption || $encryption['body'] === false) {
+                    $response = array(
+                        'error' => __('Encryption error. Please check the API Protocol in E2Pdf Settings.', 'e2pdf'),
+                    );
+                    return $key ? (isset($response[$key]) ? $response[$key] : false) : $response;
+                }
+                $body = $encryption['body'];
+                unset($encryption['body']);
+            }
+
+            if ($body !== false) {
+                curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/octet-stream'));
+                curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+                unset($body);
+            } elseif ($api_action === 'template/upload2') {
                 curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
             } else {
                 curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
@@ -112,8 +132,10 @@ class Model_E2pdf_Api extends Model_E2pdf_Model {
             $json = curl_exec($ch);
             $curl_errno = curl_errno($ch);
             $curl_error = curl_error($ch);
+
             $curl_type = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
             $curl_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
             if (PHP_VERSION_ID < 80000) {
                 curl_close($ch);
             }
@@ -132,7 +154,31 @@ class Model_E2pdf_Api extends Model_E2pdf_Model {
                     return $this->request($key, $this->get_api_server($api_server));
                 }
             } else {
-                if ($api_protocol == '1' && strpos($curl_type, 'application/octet-stream') !== false) {
+                if ($api_protocol == '2') {
+                    $response = null;
+                    $plain = $this->decrypt($json, $encryption);
+                    if ($plain !== false && ord($json[6]) === 2) {
+                        $response = array(
+                            'file' => $plain,
+                        );
+                    } elseif ($plain !== false) {
+                        $result = json_decode($plain, true);
+                        $response = isset($result['response']) ? $result['response'] : null;
+                        if (!empty($response['file'])) {
+                            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+                            $response['file'] = base64_decode($response['file']);
+                        }
+                    } elseif (is_string($json) && strpos((string) $curl_type, 'application/json') !== false) {
+                        $result = json_decode($json, true);
+                        if (isset($result['response']['error']) && is_string($result['response']['error'])) {
+                            $response = array(
+                                'error' => $result['response']['error'],
+                            );
+                        }
+                    }
+                    $json = null;
+                    $plain = null;
+                } elseif ($api_protocol == '1' && strpos((string) $curl_type, 'application/octet-stream') !== false) {
                     $response['file'] = $json;
                 } else {
                     $result = json_decode($json, true);
@@ -176,6 +222,66 @@ class Model_E2pdf_Api extends Model_E2pdf_Model {
             }
         }
         return false;
+    }
+
+    // Encrypted body: magic | version | alg | kid length | kid | sealed key | nonce | ciphertext + tag
+    private function encrypt($plain) {
+        if (!function_exists('sodium_crypto_box_seal') && file_exists(ABSPATH . WPINC . '/sodium_compat/autoload.php')) {
+            require_once ABSPATH . WPINC . '/sodium_compat/autoload.php';
+        }
+        $encryption = false;
+        $public_key = defined('E2PDF_API_PUBLIC_KEY') ? E2PDF_API_PUBLIC_KEY : self::API_PUBLIC_KEY;
+        if (is_string($public_key) && strpos($public_key, ':') && function_exists('sodium_crypto_box_seal') && function_exists('random_bytes')) {
+            list($kid, $pk) = explode(':', $public_key, 2);
+            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+            $pk = base64_decode($pk, true);
+            if (strlen($kid) <= 255 && $pk !== false && strlen($pk) === 32) {
+                if (function_exists('openssl_encrypt') && function_exists('openssl_decrypt') && function_exists('openssl_get_cipher_methods') && in_array('aes-256-gcm', array_map('strtolower', openssl_get_cipher_methods()), true)) {
+                    $encryption = array('alg' => 1, 'key' => '', 'body' => false);
+                } elseif (function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt') && function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_decrypt')) {
+                    $encryption = array('alg' => 2, 'key' => '', 'body' => false);
+                }
+            }
+        }
+        if ($encryption) {
+            try {
+                $encryption['key'] = random_bytes(32);
+                $header = 'E2PE' . chr(1) . chr($encryption['alg']) . chr(strlen($kid)) . $kid . sodium_crypto_box_seal($encryption['key'], $pk);
+                if ($encryption['alg'] === 1) {
+                    $nonce = random_bytes(12);
+                    $tag = '';
+                    $ciphertext = openssl_encrypt($plain, 'aes-256-gcm', $encryption['key'], OPENSSL_RAW_DATA, $nonce, $tag, $header, 16);
+                    if ($ciphertext !== false) {
+                        $encryption['body'] = $header . $nonce . $ciphertext . $tag;
+                    }
+                } else {
+                    $nonce = random_bytes(24);
+                    $encryption['body'] = $header . $nonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, $header, $nonce, $encryption['key']);
+                }
+            } catch (Throwable $e) {
+                $encryption['body'] = false;
+            }
+        }
+        return $encryption;
+    }
+
+    // Encrypted response: magic | version | alg | type | nonce | ciphertext + tag
+    private function decrypt($json, $encryption) {
+        $plain = false;
+        if (is_string($json) && strlen($json) > 7 && substr($json, 0, 4) === 'E2PE' && ord($json[4]) === 1 && ord($json[5]) === $encryption['alg']) {
+            try {
+                if ($encryption['alg'] === 1) {
+                    if (strlen($json) >= 7 + 12 + 16) {
+                        $plain = openssl_decrypt(substr($json, 19, -16), 'aes-256-gcm', $encryption['key'], OPENSSL_RAW_DATA, substr($json, 7, 12), substr($json, -16), substr($json, 0, 7));
+                    }
+                } elseif (strlen($json) >= 7 + 24 + 16) {
+                    $plain = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(substr($json, 31), substr($json, 0, 7), substr($json, 7, 24), $encryption['key']);
+                }
+            } catch (Throwable $e) {
+                $plain = false;
+            }
+        }
+        return $plain;
     }
 
     public function get_api_server($api_server = false) {

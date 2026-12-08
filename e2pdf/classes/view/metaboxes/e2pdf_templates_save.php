@@ -152,19 +152,6 @@ if (!defined('ABSPATH')) {
                     <?php } ?></span>
             </div>
         </div>
-        <?php if (get_option('e2pdf_debug', '0') === '1' && defined('E2PDF_DEVELOPER')) { ?>
-            <hr>
-            <div class="misc-pub-section">
-                <div class="e2pdf-grid">
-                    <div class="e2pdf-ib e2pdf-w100">
-                        <div id="convert-action">
-                            <a form-id="e2pdf-build-form" target="_blank" href="<?php echo esc_url($this->helper->get_url(array('page' => 'e2pdf-templates', 'action' => 'convert', 'type' => 'php'))); ?>" class="e2pdf-submit-form e2pdf-link" _wpnonce="<?php echo wp_create_nonce('e2pdf_templates'); ?>">PHP</a>
-                        </div>
-                        <div class="clear"></div> 
-                    </div>
-                </div>
-            </div>
-        <?php } ?>
         <div class="clear"></div> 
     </div>
     <div id="major-publishing-actions">

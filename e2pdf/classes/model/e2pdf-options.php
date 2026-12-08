@@ -128,7 +128,6 @@ class Model_E2pdf_Options extends Model_E2pdf_Model {
         if (get_option('e2pdf_debug', '0')) {
             $processors = array(
                 '0' => 'Default (Stable Version)',
-                '2' => 'Backport (1.16.19 Version)',
                 '1' => 'Release Candidate (Debug Mode)',
             );
         }
@@ -213,6 +212,7 @@ class Model_E2pdf_Options extends Model_E2pdf_Model {
                         'options' => array(
                             '0' => 'Base64 Encoding',
                             '1' => 'Raw Encoding',
+                            '2' => 'Encrypted Raw Encoding',
                         ),
                     ),
                     array(
@@ -1121,6 +1121,12 @@ class Model_E2pdf_Options extends Model_E2pdf_Model {
                                     update_option('e2pdf_mcp_api_key', wp_generate_password('64', false));
                                 }
                                 $data['e2pdf_mcp_regenerate_api_key'] = '0';
+                                break;
+                            case 'e2pdf_api_protocol':
+                                if ($data['e2pdf_api_protocol'] == '2' && !(function_exists('sodium_crypto_box_seal') || file_exists(ABSPATH . WPINC . '/sodium_compat/autoload.php'))) {
+                                    $data['e2pdf_api_protocol'] = '1';
+                                    $result['error'] = __('Encrypted Raw Encoding is not available (sodium missing). Raw Encoding is used.', 'e2pdf');
+                                }
                                 break;
                             case 'e2pdf_mcp_user_id':
                                 if (current_user_can('manage_options')) {

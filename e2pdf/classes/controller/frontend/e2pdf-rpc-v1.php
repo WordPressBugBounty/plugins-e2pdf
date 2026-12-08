@@ -18,7 +18,8 @@ class Controller_Frontend_E2pdf_Rpc_V1 extends Helper_E2pdf_View {
         if (is_a($rpc, 'Model_E2pdf_Rpc')) {
             switch ($rpc->get('action')) {
                 case 'auth':
-                    if ($rpc->get_arg('api_key') == get_option('e2pdf_zapier_api_key')) {
+                    $api_key = (string) get_option('e2pdf_zapier_api_key', '');
+                    if ($api_key && hash_equals($api_key, $rpc->get_arg('api_key'))) {
                         wp_send_json_success();
                     } else {
                         wp_send_json_error(null, 401);
@@ -35,7 +36,8 @@ class Controller_Frontend_E2pdf_Rpc_V1 extends Helper_E2pdf_View {
         if (is_a($rpc, 'Model_E2pdf_Rpc')) {
             switch ($rpc->get('action')) {
                 case 'auth':
-                    if ($rpc->get_arg('api_key') == get_option('e2pdf_adobe_api_key')) {
+                    $api_key = (string) get_option('e2pdf_adobe_api_key', '');
+                    if ($api_key && hash_equals($api_key, $rpc->get_arg('api_key'))) {
                         if ($rpc->get_arg('code')) {
                             $this->redirect(
                                     $this->helper->get_url(
@@ -61,7 +63,8 @@ class Controller_Frontend_E2pdf_Rpc_V1 extends Helper_E2pdf_View {
         if (is_a($rpc, 'Model_E2pdf_Rpc')) {
             switch ($rpc->get('action')) {
                 case 'auth':
-                    if ($rpc->get_arg('api_key') == get_option('e2pdf_gdrive_api_key')) {
+                    $api_key = (string) get_option('e2pdf_gdrive_api_key', '');
+                    if ($api_key && hash_equals($api_key, $rpc->get_arg('api_key'))) {
                         if ($rpc->get_arg('code') || $rpc->get_arg('error')) {
                             if ($rpc->get_arg('code')) {
                                 (new Model_E2pdf_Gdrive())->get_token($rpc->get_arg('code'));

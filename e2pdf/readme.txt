@@ -5,7 +5,7 @@ Tags: pdf, form, forms, email, document, formidable, forminator, gravity, wpform
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.1
-Stable tag: 2.00.08
+Stable tag: 2.01.00
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -144,8 +144,16 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 2.01.00 =
+*Release Date - December 07, 2026*
+
+* Add: Encrypted Raw Encoding API Transfer
+* Improvement: Debug
+* Improvement: Security
+* Deprecation: Backport (1.16.19 Version) PDF Processor, switched to Default (Stable Version)
+
 = 2.00.08 =
-*Release Date - December 2, 2026*
+*Release Date - December 02, 2026*
 
 * Fix: Shortcode attribute filters keep the hash valid
 

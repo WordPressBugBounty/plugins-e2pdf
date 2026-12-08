@@ -211,6 +211,9 @@ var e2pdfViewer = {
 };
 jQuery(document).ready(function () {
     jQuery(document).on('click', 'a.e2pdf-download-loader', function (e) {
+        if (this.origin !== window.location.origin) {
+            return;
+        }
         var link = jQuery(this);
         if (!link.hasClass('e2pdf-download-ready')) {
             e.preventDefault();
@@ -266,7 +269,10 @@ jQuery(document).ready(function () {
                     return resp.json().then((json) => {
                         if (json && json.redirect_url) {
                             link.attr('href', linkURL).removeClass('e2pdf-download-ready e2pdf-download-progress');
-                            window.location.href = json.redirect_url;
+                            var redirect = new URL(json.redirect_url, window.location.href);
+                            if (redirect.protocol === 'http:' || redirect.protocol === 'https:') {
+                                window.location.href = redirect.href;
+                            }
                         } else {
                             if (json && json.error) {
                                 errorMessage = json.error;
@@ -284,6 +290,9 @@ jQuery(document).ready(function () {
         }
     });
     jQuery(document).on('click', 'a.e2pdf-print-pdf', function (e) {
+        if (this.origin !== window.location.origin) {
+            return;
+        }
         var link = jQuery(this);
         e.preventDefault();
         if (!link.hasClass('e2pdf-download-ready')) {
@@ -310,7 +319,10 @@ jQuery(document).ready(function () {
                     return resp.json().then((json) => {
                         if (json && json.redirect_url) {
                             link.attr('href', linkURL).removeClass('e2pdf-download-ready e2pdf-download-progress');
-                            window.location.href = json.redirect_url;
+                            var redirect = new URL(json.redirect_url, window.location.href);
+                            if (redirect.protocol === 'http:' || redirect.protocol === 'https:') {
+                                window.location.href = redirect.href;
+                            }
                         } else {
                             if (json && json.error) {
                                 errorMessage = json.error;
