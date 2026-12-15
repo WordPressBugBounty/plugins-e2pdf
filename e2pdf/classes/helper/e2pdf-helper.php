@@ -642,7 +642,6 @@ class Helper_E2pdf_Helper {
             'e2pdf-math',
             'e2pdf-content',
             'e2pdf-exclude',
-            'e2pdf-filter',
             'e2pdf-page-number',
             'e2pdf-page-total',
             'e2pdf-user',

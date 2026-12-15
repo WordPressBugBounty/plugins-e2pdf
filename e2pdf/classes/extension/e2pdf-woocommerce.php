@@ -136,17 +136,30 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                             )
                     );
                 }
-            } elseif ($item_id == 'shop_order' && get_option('woocommerce_custom_orders_table_enabled') === 'yes' && get_option('woocommerce_custom_orders_table_data_sync_enabled') !== 'yes') {
-                $entries = get_posts(
+            } elseif (($item_id == 'shop_order' || $item_id == 'shop_subscription') && function_exists('wc_get_orders') && get_option('woocommerce_custom_orders_table_enabled') === 'yes' && get_option('woocommerce_custom_orders_table_data_sync_enabled') !== 'yes') {
+                $order_ids = wc_get_orders(
                         array(
-                            'post_type' => 'shop_order_placehold',
-                            'numberposts' => $limit ? $limit : -1,
+                            'type' => $item_id,
+                            'status' => 'any',
+                            'limit' => $limit ? $limit : -1,
                             'offset' => $offset,
-                            'post_status' => 'any',
                             'orderby' => 'ID',
                             'order' => 'DESC',
+                            'return' => 'ids',
                         )
                 );
+                if ($order_ids) {
+                    $entries = get_posts(
+                            array(
+                                'post_type' => 'shop_order_placehold',
+                                'post__in' => $order_ids,
+                                'numberposts' => -1,
+                                'post_status' => 'any',
+                                'orderby' => 'ID',
+                                'order' => 'DESC',
+                            )
+                    );
+                }
             } else {
                 $entries = get_posts(
                         array(
@@ -594,7 +607,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
         }
         if ($order && is_object($order) && method_exists($order, 'get_id') && $wc_email && is_object($wc_email) && method_exists($wc_email, 'get_additional_content')) {
             if ($wc_email_id == 'ywgc-email-send-gift-card') {
-                $additional_content = isset($wc_email->introductory_text) ? $wc_email->introductory_text : '';
+                $additional_content = isset($wc_email->introductory_text) ? $this->helper->load('shortcode')->pre_escape_attribute_values($wc_email->introductory_text, '/\{[^{}]+\}/') : '';
                 $additional_content = str_replace(
                         array(
                             '{recipient_email}',
@@ -605,8 +618,9 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                         $additional_content
                 );
             } else {
-                $additional_content = $wc_email->get_additional_content();
+                $additional_content = apply_filters('woocommerce_email_additional_content_' . $wc_email->id, $wc_email->format_string($this->helper->load('shortcode')->pre_escape_attribute_values($wc_email->get_option('additional_content'), '/\{[^{}]+\}/')), $wc_email->object, $wc_email);
             }
+            $additional_content = $this->helper->load('shortcode')->escape_attribute_values($additional_content);
             if (false !== strpos($additional_content, '[')) {
                 $shortcode_tags = array(
                     'e2pdf-attachment',
@@ -716,7 +730,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                         if ($attachment) {
                                             $item_shortcode = $shortcode;
                                             $item_atts = $atts;
-                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                             $this->helper->load('shortcode')->set($item_shortcode, $item_atts, ['dataset' => $linked_entry_id]);
                                             $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['hash' => $this->helper->load('shortcode')->hash(['dataset'], 'woocommerce_mail', $item_atts)]);
                                             if ($this->helper->load('shortcode')->is_attachment($item_shortcode, $atts)) {
@@ -798,7 +812,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                         if ($attachment) {
                                             $item_shortcode = $shortcode;
                                             $item_atts = $atts;
-                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                             $this->helper->load('shortcode')->set($item_shortcode, $item_atts, ['dataset' => $_formidable_form_data]);
                                             $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['hash' => $this->helper->load('shortcode')->hash(['dataset'], 'woocommerce_mail', $item_atts)]);
                                             if ($this->helper->load('shortcode')->is_attachment($item_shortcode, $atts)) {
@@ -848,7 +862,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                             if ($attachment) {
                                                 $item_shortcode = $shortcode;
                                                 $item_atts = $atts;
-                                                $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                                $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                                 $this->helper->load('shortcode')->set($item_shortcode, $item_atts, ['dataset' => $ywgc_gift_post_id]);
                                                 $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['hash' => $this->helper->load('shortcode')->hash(['dataset'], 'woocommerce_mail', $item_atts)]);
                                                 if ($this->helper->load('shortcode')->is_attachment($item_shortcode, $atts)) {
@@ -921,7 +935,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                         if ($attachment) {
                                             $item_shortcode = $shortcode;
                                             $item_atts = $atts;
-                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                             $this->helper->load('shortcode')->set($item_shortcode, $item_atts, ['dataset' => $ywgc_gift_post_id]);
                                             $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['hash' => $this->helper->load('shortcode')->hash(['dataset'], 'woocommerce_mail', $item_atts)]);
                                             if ($this->helper->load('shortcode')->is_attachment($item_shortcode, $atts)) {
@@ -971,7 +985,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                             if ($attachment) {
                                                 $item_shortcode = $shortcode;
                                                 $item_atts = $atts;
-                                                $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                                $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                                 $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_order_id' => $order->get_id()]);
                                                 $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_product_item_id' => $item_id]);
                                                 $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['hash' => $this->helper->load('shortcode')->hash(['wc_order_id', 'wc_product_item_id'], 'woocommerce_mail', $item_atts)]);
@@ -1046,7 +1060,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                         if ($attachment) {
                                             $item_shortcode = $shortcode;
                                             $item_atts = $atts;
-                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                             $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_order_id' => $order->get_id()]);
                                             $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_product_item_id' => $item_id]);
                                             $this->helper->load('shortcode')->set($item_shortcode, $item_atts, ['dataset' => $item]);
@@ -1093,7 +1107,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                             if ($attachment) {
                                                 $item_shortcode = $shortcode;
                                                 $item_atts = $atts;
-                                                $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                                $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                                 $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_order_id' => $order->get_id()]);
                                                 $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_product_item_id' => $item_id]);
                                                 $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['hash' => $this->helper->load('shortcode')->hash(['wc_order_id', 'wc_product_item_id'], 'woocommerce_mail', $item_atts)]);
@@ -1171,7 +1185,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                         if ($attachment) {
                                             $item_shortcode = $shortcode;
                                             $item_atts = $atts;
-                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true', 'filter' => 'true']);
+                                            $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['apply' => 'true']);
                                             $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_order_id' => $order->get_id()]);
                                             $this->helper->load('shortcode')->add($item_shortcode, $item_atts, ['wc_product_item_id' => $item_id]);
                                             $this->helper->load('shortcode')->set($item_shortcode, $item_atts, ['dataset' => $item]);
@@ -1266,7 +1280,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                             }
                                         }
                                         if ($attachment) {
-                                            $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                                            $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                                             $this->helper->load('shortcode')->set($shortcode, $atts, ['dataset' => $subscription->get_id()]);
                                             $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash(['dataset'], 'woocommerce_mail', $atts)]);
                                             if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
@@ -1357,7 +1371,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                         }
                                     }
                                     if ($attachment) {
-                                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                                         $this->helper->load('shortcode')->set($shortcode, $atts, ['dataset' => $order->get_id()]);
                                         $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash(['dataset'], 'woocommerce_mail', $atts)]);
                                         if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
@@ -2418,7 +2432,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                                         (
                                         $template->get('item') == $post_type ||
                                         ($template->get('item') == 'cart' && $dataset_id == wc_get_page_id('cart')) ||
-                                        ($template->get('item') == 'shop_order' && $post_type == 'shop_order_placehold')
+                                        (($template->get('item') == 'shop_order' || $template->get('item') == 'shop_subscription') && $post_type == 'shop_order_placehold' && wc_get_order($dataset_id) && wc_get_order($dataset_id)->get_type() == $template->get('item'))
                                         ) &&
                                         (!isset($atts['dataset']) || (string) $atts['dataset'] === (string) $dataset_id)
                                 ) {
@@ -2447,7 +2461,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                             }
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     if ($download) {
                         $site_url = str_replace(array('http:', 'https:'), array('', ''), $this->helper->load('translator')->translate_url($this->helper->get_frontend_site_url()));
                         $this->helper->load('shortcode')->set($shortcode, $atts, ['output' => 'url', 'site_url' => $site_url, 'esc_url_raw' => 'true', 'wc_product_download' => 'true']);
@@ -2510,7 +2524,7 @@ class Extension_E2pdf_Woocommerce extends Model_E2pdf_Model {
                 (
                 ($this->get('item') == get_post_type($this->get('cached_post'))) ||
                 ($this->get('item') == 'cart' && $this->get('dataset') == wc_get_page_id('cart')) ||
-                ($this->get('item') == 'shop_order' && get_post_type($this->get('cached_post')) == 'shop_order_placehold')
+                (($this->get('item') == 'shop_order' || $this->get('item') == 'shop_subscription') && get_post_type($this->get('cached_post')) == 'shop_order_placehold' && wc_get_order($this->get('dataset')) && wc_get_order($this->get('dataset'))->get_type() == $this->get('item'))
                 )
         ) {
             return true;

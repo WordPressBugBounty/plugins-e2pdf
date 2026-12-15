@@ -391,7 +391,7 @@ class Extension_E2pdf_Fluent extends Model_E2pdf_Model {
                             $hash_data[] = 'dataset';
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'fluent_redirect', $atts)]);
                     $redirectUrl = do_shortcode_tag($shortcode);
                 }
@@ -402,18 +402,28 @@ class Extension_E2pdf_Fluent extends Model_E2pdf_Model {
 
     // insert response data filter: submitted values can't add e2pdf shortcodes to emails and confirmation messages
     public function filter_fluentform_insert_response_data($formData, $formId, $inputConfigs) {
-        if (is_array($formData)) {
-            array_walk_recursive($formData, function (&$item) {
-                if (is_string($item)) {
-                    $item = str_replace('[e2pdf-', '&#91;e2pdf-', $item);
-                }
-            });
-        }
-        return $formData;
+        return $this->helper->load('shortcode')->escape_shortcodes($formData);
     }
 
     // submission message parse filter
     public function filter_submission_message_parse($message, $dataset, $form_data = array(), $form = null) {
+        if (false !== strpos($message, '[e2pdf-') && isset($form->id) && class_exists('FluentForm\App\Services\FormBuilder\ShortCodeParser')) {
+            $feeds = wpFluent()->table('fluentform_form_meta')
+                    ->where('form_id', $form->id)
+                    ->where('meta_key', 'notifications')
+                    ->get();
+            foreach ($feeds as $feed) {
+                $settings = json_decode($feed->value, true);
+                if (!empty($settings['message']) && false !== strpos($settings['message'], '[e2pdf-')) {
+                    $parsed = FluentForm\App\Services\FormBuilder\ShortCodeParser::parse(['message' => $settings['message']], $dataset, $form_data, $form, false, 'notifications');
+                    if ($parsed['message'] === $message) {
+                        $parsed = FluentForm\App\Services\FormBuilder\ShortCodeParser::parse(['message' => $this->helper->load('shortcode')->pre_escape_attribute_values($settings['message'], '/\{[^{}]+\}/')], $dataset, $form_data, $form, false, 'notifications');
+                        $message = $this->helper->load('shortcode')->escape_attribute_values($parsed['message']);
+                        break;
+                    }
+                }
+            }
+        }
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -431,6 +441,14 @@ class Extension_E2pdf_Fluent extends Model_E2pdf_Model {
                     $shortcode = $this->helper->load('shortcode')->get_shortcode($shortcodes, $key);
                     $atts = shortcode_parse_atts($shortcode[3]);
                     $hash_data = [];
+                    if ($this->get('iframe_download') && is_array($atts) && class_exists('FluentForm\App\Services\FormBuilder\ShortCodeParser')) {
+                        foreach ($atts as $att_key => $att_value) {
+                            if (substr($att_key, 0, 3) === 'arg' && false !== strpos($att_value, '{')) {
+                                $att_value = FluentForm\App\Services\FormBuilder\ShortCodeParser::parse($att_value, $dataset, $form_data, $form, false, false);
+                                $this->helper->load('shortcode')->set($shortcode, $atts, [$att_key => str_replace(['[', ']'], ['&#91;', '&#93;'], esc_attr($att_value))]);
+                            }
+                        }
+                    }
                     if (isset($atts['id']) && (!isset($atts['dataset']) || ($dataset && (string) $atts['dataset'] === (string) $dataset))) {
                         $template = new Model_E2pdf_Template();
                         $template->load($atts['id']);
@@ -439,7 +457,7 @@ class Extension_E2pdf_Fluent extends Model_E2pdf_Model {
                             $hash_data[] = 'dataset';
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
 
                     if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['is_tmp' => 'true']);
@@ -512,7 +530,7 @@ class Extension_E2pdf_Fluent extends Model_E2pdf_Model {
                             $hash_data[] = 'dataset';
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
 
                     if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
                         $message = str_replace($shortcode_value, '', $message);
@@ -729,8 +747,8 @@ class Extension_E2pdf_Fluent extends Model_E2pdf_Model {
     public function convert_shortcodes($value, $to = false, $html = false) {
         if ($value) {
             if ($to) {
-                $search = array('&#91;', '&#93;', '&#091;', '&#093;', '&#123;', '&#125;');
-                $replace = array('[', ']', '[', ']', '{', '}');
+                $search = array('&#91;', '&#93;', '&#091;', '&#093;', '&#x5B;', '&#x5D;', '&#123;', '&#125;');
+                $replace = array('[', ']', '[', ']', '[', ']', '{', '}');
                 $value = str_replace($search, $replace, $value);
                 if (!$html) {
                     $value = wp_specialchars_decode($value, ENT_QUOTES);

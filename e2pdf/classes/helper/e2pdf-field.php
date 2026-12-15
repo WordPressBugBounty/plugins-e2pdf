@@ -101,7 +101,7 @@ class Helper_E2pdf_Field {
                     $atts = shortcode_parse_atts($shortcode[3]);
                     if ($shortcode[2] === 'e2pdf-arg') {
                         if (isset($atts['key']) && isset($args[$atts['key']])) {
-                            $value = str_replace($shortcode_value, $extension->strip_shortcodes($args[$atts['key']]), $value);
+                            $value = str_replace($shortcode_value, $extension->strip_shortcodes($this->helper->load('shortcode')->escape_brackets($args[$atts['key']])), $value);
                         } else {
                             $value = str_replace($shortcode_value, '', $value);
                         }
@@ -113,7 +113,7 @@ class Helper_E2pdf_Field {
                 $value = preg_replace_callback(
                         '/(\[e2pdf-arg)([0-9]+)(\])/',
                         function ($m) use ($args, $extension) {
-                            return isset($args['arg' . $m[2]]) ? $extension->strip_shortcodes($args['arg' . $m[2]]) : '';
+                            return isset($args['arg' . $m[2]]) ? $extension->strip_shortcodes($this->helper->load('shortcode')->escape_brackets($args['arg' . $m[2]])) : '';
                         },
                         $value
                 );
@@ -284,7 +284,11 @@ class Helper_E2pdf_Field {
                             if ($shortcode[2] === 'e2pdf-math') {
                                 $shortcode[5] = $this->helper->load('math')->pre_render($shortcode[5], $extension);
                             }
-                            $shortcode[5] = $extension->render($shortcode[5], array(), false);
+                            if (apply_filters('e2pdf_for_do_shortcode_data_process', false)) {
+                                $shortcode[5] = $extension->convert_shortcodes($extension->render($shortcode[5], array(), false, true));
+                            } else {
+                                $shortcode[5] = $extension->render($shortcode[5], array(), false);
+                            }
                             if ($shortcode[2] === 'e2pdf-math') {
                                 $shortcode[5] = $this->helper->load('math')->after_render($shortcode[5]);
                             }

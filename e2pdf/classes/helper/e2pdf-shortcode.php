@@ -15,6 +15,7 @@ class Helper_E2pdf_Shortcode {
 
     private $helper;
     private $template_value = null;
+    private $placeholder = '';
 
     public function __construct() {
         $this->helper = Helper_E2pdf_Helper::instance();
@@ -87,16 +88,77 @@ class Helper_E2pdf_Shortcode {
     }
 
     // e2pdf shortcodes in the data value are not rendered
-    public function escape($value) {
+    public function escape_shortcodes($value) {
         if (is_array($value)) {
             $escaped = [];
             foreach ($value as $key => $sub_value) {
-                $escaped[$this->escape($key)] = $this->escape($sub_value);
+                $escaped[$this->escape_shortcodes($key)] = $this->escape_shortcodes($sub_value);
             }
             return $escaped;
         }
         if (is_string($value)) {
             return str_replace(['[e2pdf-', '[/e2pdf-'], ['&#91;e2pdf-', '&#91;/e2pdf-'], $value);
+        }
+        return $value;
+    }
+
+    // shortcodes in the attribute value are not rendered
+    public function escape_brackets($value) {
+        return str_replace(['[', '&#93;'], ['&#91;', ']'], $value);
+    }
+
+    // field tags inside e2pdf shortcode attributes get placeholders before the form plugin fills them
+    public function pre_escape_attribute_values($value, $pattern) {
+        if (!is_string($value) || false === strpos($value, '[e2pdf-')) {
+            return $value;
+        }
+        if (!$this->placeholder) {
+            $this->placeholder = 'e2pdf' . bin2hex(random_bytes(16));
+        } elseif (false !== strpos($value, $this->placeholder)) {
+            return $value;
+        }
+        $tags = implode('|', array_map('preg_quote', $this->helper->shortcodes('main')));
+        return preg_replace_callback(
+                '/\[(?:' . $tags . ')(?=[\s\]\/])(?:[^\[\]]|\[[^\[\]]*\])*\]/',
+                function ($shortcode) use ($pattern) {
+                    $atts = preg_replace_callback(
+                            $pattern,
+                            function ($tag) {
+                                if (0 === strpos($tag[0], '[e2pdf-') || 0 === strpos($tag[0], '[/e2pdf-')) {
+                                    return $tag[0];
+                                }
+                                return $this->placeholder . $tag[0] . $this->placeholder;
+                            },
+                            substr($shortcode[0], 1, -1)
+                    );
+                    return '[' . preg_replace_callback(
+                                    '/"(?:' . $this->placeholder . '.*?' . $this->placeholder . '|[^"])*"|\'(?:' . $this->placeholder . '.*?' . $this->placeholder . '|[^\'])*\'|(?:' . $this->placeholder . '.*?' . $this->placeholder . '|[^\s"\'])+/s',
+                                    function ($att) {
+                                        if ($att[0][0] === '"' || $att[0][0] === "'" || false === strpos($att[0], $this->placeholder)) {
+                                            return $att[0];
+                                        }
+                                        if (preg_match('/^([\w-]+=)(.*)$/s', $att[0], $value) && false === strpos($value[1], $this->placeholder)) {
+                                            return ' ' . $value[1] . '"' . $value[2] . '" ';
+                                        }
+                                        return ' "' . $att[0] . '" ';
+                                    },
+                                    $atts
+                            ) . ']';
+                },
+                $value
+        );
+    }
+
+    // values filled between placeholders are escaped, they can't break the attribute
+    public function escape_attribute_values($value) {
+        if ($this->placeholder && is_string($value) && false !== strpos($value, $this->placeholder)) {
+            $value = preg_replace_callback(
+                    '/' . $this->placeholder . '(.*?)' . $this->placeholder . '/s',
+                    function ($tag) {
+                        return str_replace(['"', "'", '[', ']'], ['&#34;', '&#39;', '&#91;', '&#93;'], $tag[1]);
+                    },
+                    $value
+            );
         }
         return $value;
     }
@@ -405,7 +467,7 @@ class Helper_E2pdf_Shortcode {
     }
 
     // shortcode or shortcodes of the content hidden from the form plugin until e2pdf runs them
-    public function wrap($value, $tagnames = []) {
+    public function disable_shortcodes($value, $tagnames = []) {
         if (is_array($value)) {
             return '{{' . $value[2] . $value[3] . '}}';
         }
@@ -418,7 +480,7 @@ class Helper_E2pdf_Shortcode {
 
     // signed shortcodes are restored, other shortcodes stay as text
     // $signed = false restores all wrapped shortcodes, submitted values must be escaped by the extension
-    public function unwrap($content, $tagnames = [], $signed = true) {
+    public function enable_shortcodes($content, $tagnames = [], $signed = true) {
         if (!is_string($content) || empty($tagnames)) {
             return $content;
         }
@@ -430,7 +492,7 @@ class Helper_E2pdf_Shortcode {
             return $content;
         }
         return preg_replace_callback(
-                '/\{\{((?:' . $tags . ')(?=[\s\}\/])[^\}]*?)\}\}/',
+                '/\{\{((?:' . $tags . ')(?=[\s\}\/])(?:[^\}]|\}(?!\}))*?)\}\}/',
                 function ($matches) use ($signed) {
                     if (!$signed || $this->get_hash_data((array) shortcode_parse_atts($matches[1]))) {
                         return '[' . $matches[1] . ']';

@@ -176,16 +176,7 @@ class Extension_E2pdf_Metform extends Model_E2pdf_Model {
     public function filter_rest_request_before_callbacks($response, $handler, $request) {
         if (0 === strpos($request->get_route(), '/metform/v1/entries/insert/')) {
             foreach ($request->get_params() as $key => $value) {
-                if (is_array($value)) {
-                    array_walk_recursive($value, function (&$item) {
-                        if (is_string($item)) {
-                            $item = str_replace('[e2pdf-', '&#91;e2pdf-', $item);
-                        }
-                    });
-                } elseif (is_string($value)) {
-                    $value = str_replace('[e2pdf-', '&#91;e2pdf-', $value);
-                }
-                $request->set_param($key, $value);
+                $request->set_param($key, $this->helper->load('shortcode')->escape_shortcodes($value));
             }
         }
         return $response;
@@ -324,7 +315,8 @@ class Extension_E2pdf_Metform extends Model_E2pdf_Model {
 
             $value = $this->helper->load('field')->do_shortcodes($value, $this, $field);
 
-            $value = $this->get('cached_entry')->get_process_shortcode($value);
+            $value = preg_replace('/!%([\w-]+)%!/', '[$1]', $value);
+            $value = str_replace((array) $this->get('cached_entry')->get_all_keys(), str_replace('[', '&#91;', (array) $this->get('cached_entry')->get_all_values()), $value);
 
             $value = $this->helper->load('field')->render(
                     apply_filters('e2pdf_extension_render_shortcodes_pre_value', $value, $element_id, $this->get('template_id'), $this->get('item'), $this->get('dataset'), false, false),
@@ -1103,6 +1095,14 @@ class Extension_E2pdf_Metform extends Model_E2pdf_Model {
     // filter message
     public function filter_message($message = '', $dataset = '', $type = 'message', $form_id = 0) {
         if (false !== strpos($message, '[')) {
+            $tags = implode('|', array_map('preg_quote', $this->helper->shortcodes('main')));
+            $message = preg_replace_callback(
+                    '/\[(?:' . $tags . ')(?=[\s\]\/])(?:[^\[\]]|\[[\w-]+\])*\]/',
+                    function ($m) {
+                        return preg_replace('/(?!^)\[([\w-]+)\]/', '!%$1%!', $m[0]);
+                    },
+                    $message
+            );
             $shortcode_tags = array(
                 'e2pdf-download',
                 'e2pdf-save',
@@ -1135,7 +1135,7 @@ class Extension_E2pdf_Metform extends Model_E2pdf_Model {
                         if ($type == 'mail') {
                             add_filter('wp_mail', array($this, 'filter_wp_mail'), 11);
                             $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, ($type === 'mail' ? 'metform_mail' : 'metform_success_message'), $atts)]);
-                            $message = str_replace($shortcode_value, '[' . $shortcode[2] . $shortcode[3] . ']', $message);
+                            $message = str_replace($shortcode_value, $this->helper->load('shortcode')->pre_escape_attribute_values('[' . $shortcode[2] . $shortcode[3] . ']', '/\[[^\[\]]*\]/'), $message);
                         } else {
                             $message = str_replace($shortcode_value, '', $message);
                         }
@@ -1151,6 +1151,7 @@ class Extension_E2pdf_Metform extends Model_E2pdf_Model {
 
     // wp mail filter
     public function filter_wp_mail($args) {
+        $args['message'] = $this->helper->load('shortcode')->escape_attribute_values($args['message']);
         if (false !== strpos($args['message'], '[')) {
             $shortcode_tags = array(
                 'e2pdf-save',

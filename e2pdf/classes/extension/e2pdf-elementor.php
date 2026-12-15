@@ -431,6 +431,7 @@ class Extension_E2pdf_Elementor extends Model_E2pdf_Model {
                 }
             }
 
+            $value = preg_replace('/!%(\w+)%!/', '[field id="$1"]', $value);
             $value = $this->get('cached_entry')->replace_setting_shortcodes($value);
             $value = $this->replace_label_shortcodes($value);
             $value = $this->helper->load('field')->render(
@@ -1057,15 +1058,15 @@ class Extension_E2pdf_Elementor extends Model_E2pdf_Model {
         }
         $form_settings = $record->get('form_settings');
         if (!empty($form_settings['email_content'])) {
-            $form_settings['email_content'] = $this->helper->load('shortcode')->wrap($form_settings['email_content'], $this->helper->shortcodes('mail'));
+            $form_settings['email_content'] = $this->helper->load('shortcode')->disable_shortcodes($this->disable_field_tags($form_settings['email_content']), $this->helper->shortcodes('mail'));
         }
         if (!empty($form_settings['email_content_2'])) {
-            $form_settings['email_content_2'] = $this->helper->load('shortcode')->wrap($form_settings['email_content_2'], $this->helper->shortcodes('mail'));
+            $form_settings['email_content_2'] = $this->helper->load('shortcode')->disable_shortcodes($this->disable_field_tags($form_settings['email_content_2']), $this->helper->shortcodes('mail'));
         }
         if (!empty($form_settings['dce_form_email_repeater'])) {
             foreach ($form_settings['dce_form_email_repeater'] as $key => $email_content) {
                 if (!empty($email_content['dce_form_email_content'])) {
-                    $form_settings['dce_form_email_repeater'][$key]['dce_form_email_content'] = $this->helper->load('shortcode')->wrap($email_content['dce_form_email_content'], $this->helper->shortcodes('mail'));
+                    $form_settings['dce_form_email_repeater'][$key]['dce_form_email_content'] = $this->helper->load('shortcode')->disable_shortcodes($this->disable_field_tags($email_content['dce_form_email_content']), $this->helper->shortcodes('mail'));
                 }
             }
         }
@@ -1081,7 +1082,7 @@ class Extension_E2pdf_Elementor extends Model_E2pdf_Model {
 
     // filter elementor pro wp mail message
     public function filter_elementor_pro_forms_wp_mail_message($message) {
-        $message = $this->helper->load('shortcode')->unwrap($message, $this->helper->shortcodes('mail'), false);
+        $message = $this->helper->load('shortcode')->enable_shortcodes($message, $this->helper->shortcodes('mail'), false);
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -1145,6 +1146,7 @@ class Extension_E2pdf_Elementor extends Model_E2pdf_Model {
     // filter success message
     public function filter_success_message($message) {
         if (false !== strpos($message, '[')) {
+            $message = $this->disable_field_tags($message);
             $shortcode_tags = array(
                 'e2pdf-download',
                 'e2pdf-save',
@@ -1178,6 +1180,18 @@ class Extension_E2pdf_Elementor extends Model_E2pdf_Model {
             }
         }
         return $message;
+    }
+
+    // field tags inside e2pdf shortcodes are replaced with markers, values are rendered from the entry
+    public function disable_field_tags($value) {
+        $tags = implode('|', array_map('preg_quote', $this->helper->shortcodes('main')));
+        return preg_replace_callback(
+                '/\[(?:' . $tags . ')(?=[\s\]\/])(?:[^\[\]]|\[field[^\[\]]*\])*\]/',
+                function ($m) {
+                    return preg_replace('/\[field[^\[\]]*id="(\w+)"[^\[\]]*\]/', '!%$1%!', $m[0]);
+                },
+                $value
+        );
     }
 
     // filter wp mail

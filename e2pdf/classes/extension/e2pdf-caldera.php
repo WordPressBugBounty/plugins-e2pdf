@@ -1156,16 +1156,7 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
 
     // process field filter
     public function filter_caldera_forms_process_field($value) {
-        if (is_array($value)) {
-            array_walk_recursive($value, function (&$item) {
-                if (is_string($item)) {
-                    $item = str_replace('[e2pdf-', '&#91;e2pdf-', $item);
-                }
-            });
-        } elseif (is_string($value)) {
-            $value = str_replace('[e2pdf-', '&#91;e2pdf-', $value);
-        }
-        return $value;
+        return $this->helper->load('shortcode')->escape_shortcodes($value);
     }
 
     /**
@@ -1405,6 +1396,7 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
      * @return string - Updated HTML Output
      */
     public function filter_caldera_forms_render_form($out, $form) {
+        $out = $this->helper->load('shortcode')->escape_attribute_values($out);
         if (false === strpos($out, '[')) {
             return $out;
         }
@@ -1432,6 +1424,7 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
      */
     public function filter_caldera_forms_ajax_return($out, $form) {
         if (isset($out['html'])) {
+            $out['html'] = $this->helper->load('shortcode')->escape_attribute_values($out['html']);
             if (false === strpos($out['html'], '[')) {
                 return $out;
             }
@@ -1454,6 +1447,7 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
     }
 
     public function filter_success_message($message = '', $form = array(), $dataset_id = false) {
+        $message = $this->helper->load('shortcode')->pre_escape_attribute_values($this->helper->load('shortcode')->escape_attribute_values($message), '/%[^%\s]+%|\{[^{}]+\}/');
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -1500,6 +1494,7 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
      * Load filters for this extension
      */
     public function load_filters() {
+        add_filter('caldera_forms_submit_get_form', array($this, 'filter_caldera_forms_submit_get_form'));
         /* 1.15.06 SendGripd Priority Fix (30 to 25) */
         add_filter('caldera_forms_mailer', array($this, 'filter_caldera_forms_mailer'), 25, 4);
         add_filter('caldera_forms_autoresponse_mail', array($this, 'filter_caldera_forms_mailer'), 30, 4);
@@ -1561,8 +1556,23 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
     /**
      * Filter to replace mail message E2Pdf shortcodes
      */
+    public function filter_caldera_forms_submit_get_form($form) {
+        if (isset($form['mailer']['email_message'])) {
+            $form['mailer']['email_message'] = $this->helper->load('shortcode')->pre_escape_attribute_values($form['mailer']['email_message'], '/%[^%\s]+%|\{[^{}]+\}/');
+        }
+        if (!empty($form['processors']) && is_array($form['processors'])) {
+            foreach ($form['processors'] as $key => $processor) {
+                if (isset($processor['config']['message'])) {
+                    $form['processors'][$key]['config']['message'] = $this->helper->load('shortcode')->pre_escape_attribute_values($processor['config']['message'], '/%[^%\s]+%|\{[^{}]+\}/');
+                }
+            }
+        }
+        return $form;
+    }
+
     public function filter_caldera_forms_mailer($mail, $data, $form, $entryid) {
         if ($mail && isset($mail['message'])) {
+            $mail['message'] = $this->helper->load('shortcode')->escape_attribute_values($mail['message']);
             if (false !== strpos($mail['message'], '[')) {
                 $shortcode_tags = array(
                     'e2pdf-download',
@@ -1593,7 +1603,7 @@ class Extension_E2pdf_Caldera extends Model_E2pdf_Model {
                                 }
                             }
                         }
-                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'caldera_mail', $atts)]);
                         $file = false;
                         if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {

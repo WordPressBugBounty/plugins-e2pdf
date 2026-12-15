@@ -75,6 +75,16 @@ class Extension_E2pdf_Sureforms extends Model_E2pdf_Model {
                     }
                 }
                 break;
+            case 'args':
+                if ($this->get('cached_entry') && is_array($value)) {
+                    foreach ($value as $arg_key => $arg_value) {
+                        $value[$arg_key] = preg_replace_callback('/\{form:[^{}\s]+\}/', function ($m) {
+                            return $this->render_shortcodes($m[0]);
+                        }, $arg_value);
+                    }
+                    $this->options->args = $value;
+                }
+                break;
             default:
                 break;
         }
@@ -109,6 +119,7 @@ class Extension_E2pdf_Sureforms extends Model_E2pdf_Model {
         add_filter('srfm_before_fields_processing', [$this, 'filter_srfm_before_fields_processing'], 99);
         add_filter('srfm_email_notification_should_send', [$this, 'filter_srfm_email_notification_should_send'], 99, 3);
         add_filter('srfm_email_notification', [$this, 'filter_srfm_email_notification'], 99, 4);
+        add_filter('srfm_form_confirmation_data', [$this, 'filter_srfm_form_confirmation_data'], 99);
         add_filter('srfm_after_submit_confirmation_message', [$this, 'filter_srfm_after_submit_confirmation_message'], 99, 3);
         add_filter('srfm_form_submission_response', [$this, 'filter_srfm_form_submission_response'], 99, 3);
         add_filter('e2pdf_extension_mcp_instructions', [$this, 'filter_e2pdf_extension_mcp_instructions']);
@@ -431,6 +442,9 @@ class Extension_E2pdf_Sureforms extends Model_E2pdf_Model {
         } elseif (0 === strpos($block_type, 'srfm-input-multi-choice') || 0 === strpos($block_type, 'srfm-dropdown')) {
             // multiple choices are stored as "Option 1 | Option 2"
             $field_value = str_replace(' | ', ', ', (string) $field_value);
+        } elseif (0 === strpos($block_type, 'srfm-textarea')) {
+            // textarea is stored html encoded, shown decoded as SureForms does
+            $field_value = wp_kses_post(html_entity_decode((string) $field_value, ENT_QUOTES));
         }
         return (string) $field_value;
     }
@@ -1105,6 +1119,13 @@ class Extension_E2pdf_Sureforms extends Model_E2pdf_Model {
         return $args;
     }
 
+    public function filter_srfm_form_confirmation_data($form_confirmation) {
+        if (isset($form_confirmation[0][0]['message']) && is_string($form_confirmation[0][0]['message'])) {
+            $form_confirmation[0][0]['message'] = $this->helper->load('shortcode')->pre_escape_attribute_values($form_confirmation[0][0]['message'], '/\{[^{}]+\}/');
+        }
+        return $form_confirmation;
+    }
+
     // confirmation message filter: the entry is not stored, the e2pdf shortcodes of the form are removed
     public function filter_srfm_after_submit_confirmation_message($message, $form_data, $submission_data) {
         if (is_string($message) && false !== strpos($message, '[e2pdf-') && is_array($form_data) && empty($form_data['entry_id'])) {
@@ -1125,6 +1146,7 @@ class Extension_E2pdf_Sureforms extends Model_E2pdf_Model {
 
     // filter message
     public function filter_message($message = '', $dataset = '', $type = 'message', $form_id = 0, $submission_data = []) {
+        $message = $this->helper->load('shortcode')->escape_attribute_values($message);
         if (false !== strpos($message, '[')) {
             $shortcode_tags = [
                 'e2pdf-download',

@@ -232,6 +232,8 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
     // load filters
     public function load_filters() {
         add_filter('e2pdf_extension_mcp_instructions', array($this, 'filter_e2pdf_extension_mcp_instructions'));
+        add_filter('gform_pre_replace_merge_tags', array($this, 'filter_gform_pre_replace_merge_tags'), 0);
+        add_filter('gform_replace_merge_tags', array($this->helper->load('shortcode'), 'escape_attribute_values'), 999);
         add_filter('gform_confirmation', array($this, 'filter_gform_confirmation'), 30, 4);
         add_filter('gform_notification', array($this, 'filter_gform_notification'), 30, 3);
         add_filter('gform_twilio_message', array($this, 'filter_gform_twilio_message'), 30, 4);
@@ -2170,6 +2172,10 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
         return $file_paths;
     }
 
+    public function filter_gform_pre_replace_merge_tags($text) {
+        return $this->helper->load('shortcode')->pre_escape_attribute_values($text, '/\{[^{}]*\}/');
+    }
+
     // gform confirmation filter
     public function filter_gform_confirmation($content, $form, $entry, $ajax) {
         return $this->filter_content($content, isset($entry['id']) ? $entry['id'] : 0, false, 'message', $form['id']);
@@ -2216,6 +2222,8 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
         if (false === strpos($content, '[')) {
             return $notification;
         }
+        $content = $this->filter_gform_pre_replace_merge_tags($content);
+        $notification['body'] = $content;
 
         $shortcode_tags = array(
             'e2pdf-download',
@@ -2240,12 +2248,10 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
                         }
                     }
                 }
-                $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                 if ($shortcode[2] === 'e2pdf-download' || ($shortcode[2] === 'e2pdf-view' && isset($atts['output']) && $atts['output'] == 'url')) {
                     if (class_exists('GFCommon')) {
-                        add_filter('gform_merge_tag_filter', array($this, 'filter_gform_merge_tag_filter_attributes'), 30, 5);
                         $shortcode[3] = GFCommon::replace_variables($shortcode[3], $form, $entry, false, false, false, 'text');
-                        remove_filter('gform_merge_tag_filter', array($this, 'filter_gform_merge_tag_filter_attributes'), 30);
                     }
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'gravity_twilio', $atts)]);
                     $notification['body'] = str_replace($shortcode_value, do_shortcode_tag($shortcode), $notification['body']);
@@ -2277,6 +2283,8 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
         if (false === strpos($content, '[')) {
             return $notification;
         }
+        $content = $this->filter_gform_pre_replace_merge_tags($content);
+        $notification['message'] = $content;
 
         // conditional shortcode fix since 1.13.18
         $shortcode_tags = array(
@@ -2339,15 +2347,13 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
                         }
                     }
                 }
-                $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                 $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'gravity_mail', $atts)]);
                 $file = false;
                 if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['is_tmp' => 'true']);
                     if (class_exists('GFCommon')) {
-                        add_filter('gform_merge_tag_filter', array($this, 'filter_gform_merge_tag_filter_attributes'), 30, 5);
                         $shortcode[3] = GFCommon::replace_variables($shortcode[3], $form, $entry, false, false, false, 'text');
-                        remove_filter('gform_merge_tag_filter', array($this, 'filter_gform_merge_tag_filter_attributes'), 30);
                     }
                     $file = do_shortcode_tag($shortcode);
                     if ($file) {
@@ -2400,7 +2406,7 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
                             $hash_data[] = 'dataset';
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     if ($type == 'message') {
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['iframe_download' => 'true']);
                     }
@@ -2427,14 +2433,6 @@ class Extension_E2pdf_Gravity extends Model_E2pdf_Model {
             }
         }
         return $form;
-    }
-
-    // merge tag attributes filter
-    public function filter_gform_merge_tag_filter_attributes($value, $merge_tag, $modifier, $field, $raw_value) {
-        if ($value) {
-            return esc_attr($value);
-        }
-        return $value;
     }
 
     // merge tag args filter

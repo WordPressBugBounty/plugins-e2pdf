@@ -5,7 +5,7 @@ Tags: pdf, form, forms, email, document, formidable, forminator, gravity, wpform
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.1
-Stable tag: 2.01.02
+Stable tag: 2.02.00
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -143,6 +143,25 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 10. Viewing the Email PDF Attachment
 
 == Changelog ==
+
+= 2.02.00 =
+*Release Date - December 14, 2026*
+
+* Fix: Field values and shortcodes fail in some cases
+* Fix: WooCommerce Subscriptions templates with HPOS
+* Fix: Contact Form 7 values with "&"
+* Fix: SureForms textarea values
+* Fix: Values inside [e2pdf-for]
+* Fix: Formidable Forms graph inside [if] in Graph element
+* Fix: WPForms Pro attachments with "Optimize Email Sending"
+* Fix: Divi success message field tags with Divi Contact Form Helper
+* Improvement: Security
+* Deprecation: "filter" attribute
+
+= 2.01.03 =
+*Release Date - December 11, 2026*
+
+* Fix: Polylang translation of ACF fields with multiple values
 
 = 2.01.02 =
 *Release Date - December 08, 2026*

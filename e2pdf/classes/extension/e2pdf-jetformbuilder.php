@@ -74,6 +74,16 @@ class Extension_E2pdf_Jetformbuilder extends Model_E2pdf_Model {
                     }
                 }
                 break;
+            case 'args':
+                if ($this->get('cached_entry') && is_array($value)) {
+                    foreach ($value as $arg_key => $arg_value) {
+                        $value[$arg_key] = preg_replace_callback('/%[\w-]+%/', function ($m) {
+                            return $this->render_shortcodes($m[0]);
+                        }, $arg_value);
+                    }
+                    $this->options->args = $value;
+                }
+                break;
             default:
                 break;
         }
@@ -100,7 +110,7 @@ class Extension_E2pdf_Jetformbuilder extends Model_E2pdf_Model {
 
     // actions
     public function load_actions() {
-        add_action('jet-form-builder/send-email/send-before', array($this, 'action_jet_form_builder_send_email_send_before'));
+        add_action('jet-form-builder/send-email/send-before', array($this, 'action_jet_form_builder_send_email_send_before'), 99);
         add_action('jet-form-builder/form-handler/before-send', array($this, 'action_jet_form_builder_form_handler_before_send'));
         add_action('jet-form-builder/form-handler/after-send', array($this, 'action_jet_form_builder_form_handler_after_send'));
         add_action('jet-form-builder/before-do-action/redirect_to_page', array($this, 'action_jet_form_builder_before_do_action_redirect_to_page'));
@@ -246,7 +256,7 @@ class Extension_E2pdf_Jetformbuilder extends Model_E2pdf_Model {
     public function action_jet_form_builder_send_email_send_before($send_email) {
         $message = $send_email->get_content();
         $attachments = $send_email->get_attachments();
-        $message = $this->helper->load('shortcode')->unwrap($message, $this->helper->shortcodes('main'));
+        $message = $this->helper->load('shortcode')->enable_shortcodes($this->helper->load('shortcode')->escape_attribute_values($message), $this->helper->shortcodes('main'));
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -296,6 +306,7 @@ class Extension_E2pdf_Jetformbuilder extends Model_E2pdf_Model {
     }
 
     public function filter_jet_form_builder_send_email_message_content($message, $send_email) {
+        $message = $this->helper->load('shortcode')->pre_escape_attribute_values($message, '/%[^%"\'\[\]]+%/');
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -328,9 +339,9 @@ class Extension_E2pdf_Jetformbuilder extends Model_E2pdf_Model {
                             }
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'jetformbuilder_mail', $atts)]);
-                    $message = str_replace($shortcode_value, $this->helper->load('shortcode')->wrap($shortcode), $message);
+                    $message = str_replace($shortcode_value, $this->helper->load('shortcode')->disable_shortcodes($shortcode), $message);
                 }
             }
         }

@@ -131,7 +131,7 @@ class Helper_E2pdf_Xml {
                     if (!$file_name) {
                         $ext = $this->helper->load('image')->get_extension($image);
                         if ($ext) {
-                            $file_name = md5(mktime()) . '.' . $ext;
+                            $file_name = md5(time()) . '.' . $ext;
                         }
                     }
                     if ($file_name) {

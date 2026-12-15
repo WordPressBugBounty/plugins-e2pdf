@@ -171,7 +171,7 @@ class Controller_Frontend_E2pdf_Download extends Helper_E2pdf_View {
                                         $error_message = $error_message ? $error_message : __('Access Denied!', 'e2pdf');
                                         if (isset($_SERVER['HTTP_X_E2PDF_REQUEST'])) {
                                             $response = [
-                                                'error' => $error_message,
+                                                'error' => wp_kses_post($error_message),
                                             ];
                                             $this->json_response_ajax($response, 403);
                                         } else {

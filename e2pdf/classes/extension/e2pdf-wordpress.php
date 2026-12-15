@@ -303,6 +303,8 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
          * MemberPress Mail attachments
          * https://memberpress.com/
          */
+        add_filter('mepr_email_send_params', [$this, 'filter_mepr_email_send_params']);
+        add_filter('mepr_email_send_body', [$this, 'filter_mepr_email_send_body'], 10, 4);
         add_filter('mepr_email_send_attachments', [$this, 'filter_mepr_email_send_attachments'], 10, 4);
         add_filter('the_content', [$this, 'filter_mepr_the_content'], 99);
         add_filter('mepr_custom_thankyou_message', [$this, 'filter_mepr_custom_thankyou_message']);
@@ -347,6 +349,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
          * https://wordpress.org/plugins/user-registration/
          */
         add_filter('user_registration_smart_tag_values', [$this, 'filter_user_registration_smart_tag_values'], 0);
+        add_filter('user_registration_process_smart_tags', [$this, 'filter_user_registration_process_smart_tags'], 0);
 
         /**
          * Ultimate Member – User Profile, Registration, Login, Member Directory, Content Restriction & Membership Plugin
@@ -1012,7 +1015,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                             }
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'wordpress_content', $atts)]);
                     $content = str_replace($shortcode_value, do_shortcode_tag($shortcode), $content);
                 }
@@ -1092,6 +1095,20 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
         return $content;
     }
 
+    // memberpress runs shortcodes in the filled email, values can't add e2pdf shortcodes
+    public function filter_mepr_email_send_params($values) {
+        return $this->helper->load('shortcode')->escape_shortcodes($values);
+    }
+
+    // memberpress runs shortcodes in the filled email, values can't break e2pdf shortcode attributes
+    public function filter_mepr_email_send_body($body, $mail, $subject, $values) {
+        $message = $body ? $body : $mail->body();
+        if (false === strpos($message, '[e2pdf-')) {
+            return $body;
+        }
+        return $this->helper->load('shortcode')->escape_attribute_values($mail->replace_variables($this->helper->load('shortcode')->pre_escape_attribute_values($message, '/\{\$[^{}]+\}/'), $values));
+    }
+
     /**
      * Memberpress Mail attachments filter
      * https://memberpress.com/
@@ -1099,14 +1116,8 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
     public function filter_mepr_email_send_attachments($attachments, $mail, $body, $values) {
         $message = $body ? $body : $mail->body();
         if ($message && false !== strpos($message, '[')) {
-            if (is_array($values)) {
-                array_walk_recursive($values, function (&$item) {
-                    if (is_string($item)) {
-                        $item = str_replace('[e2pdf-', '&#91;e2pdf-', $item);
-                    }
-                });
-            }
-            $message = $mail->replace_variables($message, $values);
+            $values = $this->helper->load('shortcode')->escape_shortcodes($values);
+            $message = $this->helper->load('shortcode')->escape_attribute_values($mail->replace_variables($this->helper->load('shortcode')->pre_escape_attribute_values($message, '/\{\$[^{}]+\}/'), $values));
             $shortcode_tags = [
                 'e2pdf-attachment',
                 'e2pdf-save',
@@ -1133,7 +1144,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                         }
                     }
                     if (isset($atts['id']) && isset($atts['dataset'])) {
-                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                         if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
                             $this->helper->load('shortcode')->add($shortcode, $atts, ['is_tmp' => 'true']);
                             $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'memberpress_mail', $atts)]);
@@ -1227,7 +1238,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                                     }
                                 }
                             }
-                            $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                            $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                             $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'memberpress_success_message', $atts)]);
                             $content = str_replace($shortcode_value, do_shortcode_tag($shortcode), $content);
                         }
@@ -1238,14 +1249,13 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
         return $content;
     }
 
+    public function filter_user_registration_process_smart_tags($content) {
+        return $this->helper->load('shortcode')->pre_escape_attribute_values($content, '/\{\{[^{}]+\}\}/');
+    }
+
     // user registration smart tag values filter
     public function filter_user_registration_smart_tag_values($values) {
-        foreach ($values as $key => $value) {
-            if (is_string($value) && false !== strpos($value, '[e2pdf-')) {
-                $values[$key] = str_replace('[e2pdf-', '&#91;e2pdf-', $value);
-            }
-        }
-        return $values;
+        return $this->helper->load('shortcode')->escape_shortcodes($values);
     }
 
     /**
@@ -1272,7 +1282,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                 $shortcode = $this->helper->load('shortcode')->get_shortcode($shortcodes, $key);
                 $atts = shortcode_parse_atts($shortcode[3]);
                 $hash_data = [];
-                $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                 $template = new Model_E2pdf_Template();
                 if (isset($atts['id'])) {
                     $template->load($atts['id']);
@@ -1331,6 +1341,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
     // wp mail filter
     public function filter_wp_mail($args) {
         if (isset($args['message'])) {
+            $args['message'] = $this->helper->load('shortcode')->escape_attribute_values($args['message']);
             if (false !== strpos($args['message'], '[')) {
                 $shortcode_tags = [
                     'e2pdf-download',
@@ -1347,7 +1358,7 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                     foreach ($shortcodes[0] as $key => $shortcode_value) {
                         $shortcode = $this->helper->load('shortcode')->get_shortcode($shortcodes, $key);
                         $atts = shortcode_parse_atts($shortcode[3]);
-                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                         $hash_data = [];
                         $template = new Model_E2pdf_Template();
                         if (isset($atts['id'])) {
@@ -1419,9 +1430,6 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                         if (!isset($atts['apply'])) {
                             $atts['apply'] = 'true';
                         }
-                        if (!isset($atts['filter'])) {
-                            $atts['filter'] = 'true';
-                        }
                     }
                 }
             }
@@ -1467,8 +1475,6 @@ class Extension_E2pdf_Wordpress extends Model_E2pdf_Model {
                     }
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'wordpress_content', $atts)]);
-
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['filter' => 'true']);
                     $new_shortcode = '[' . $shortcode[2] . $shortcode[3] . ']';
                     $content = str_replace($shortcode_value, $new_shortcode, $content);
                 }

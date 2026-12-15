@@ -743,7 +743,19 @@ if (defined('POLYLANG_VERSION') && function_exists('PLL') && version_compare(POL
 
         public function filter_acf_format_value($string = '', $post_id = 0) {
             if (apply_filters('e2pdf_pdf_render', false)) {
-                $string = $this->translate($string, $post_id);
+                if (isset($string['label'])) {
+                    $string['label'] = $this->translate($string['label'], $post_id);
+                } elseif (is_array($string)) {
+                    foreach ($string as $key => $item) {
+                        if (isset($item['label'])) {
+                            $string[$key]['label'] = $this->translate($item['label'], $post_id);
+                        } else {
+                            $string[$key] = $this->translate($item, $post_id);
+                        }
+                    }
+                } else {
+                    $string = $this->translate($string, $post_id);
+                }
             }
             return $string;
         }

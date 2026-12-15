@@ -679,7 +679,7 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
                                     break;
                                 case 'e2pdf-graph':
                                     if (!$rendered) {
-                                        $chart = 0 === strpos($element['value'], '[frm-graph');
+                                        $chart = false !== strpos($element['value'], '[frm-graph');
                                         if ($chart) {
                                             $element['properties']['chart'] = '1';
                                             $pages[$page_key]['elements'][$element_key]['properties']['chart'] = '1';
@@ -829,7 +829,7 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
         ];
 
         if ($this->get('dpdf')) {
-            $dpdf = $this->helper->load('pdf')->get_pdf($this->get('dpdf'));
+            $dpdf = $this->helper->load('pdf')->get_pdf($this->helper->load('convert')->to_file_dir($this->get('dpdf')));
             if ($dpdf) {
                 $settings['pdf'] = $dpdf;
                 $settings['dpdf'] = '1';
@@ -992,9 +992,9 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
         return $request;
     }
 
-    public function patch($key, $value = false, $entry = null, $filter = false) {
+    public function patch($key, $value = false, $entry = null) {
         if ($value !== false) {
-            $this->set($key, $filter ? $this->extension()->convert_shortcodes($value, true) : $this->extension()->render($value));
+            $this->set($key, $this->extension()->render($this->helper->load('shortcode')->escape_brackets($value)));
             if ($entry) {
                 $entry->set_data($key, $this->get($key));
             }

@@ -3306,6 +3306,7 @@ class Extension_E2pdf_Forminator extends Model_E2pdf_Model {
     public function load_filters() {
         add_filter('e2pdf_extension_mcp_instructions', array($this, 'filter_e2pdf_extension_mcp_instructions'));
         add_filter('forminator_custom_form_mail_admin_message', array($this, 'filter_forminator_mail_message'), 30, 5);
+        add_filter('forminator_custom_form_thankyou_message', array($this, 'filter_forminator_pre_escape_attribute_values'));
         add_filter('forminator_custom_form_submit_response', array($this, 'filter_forminator_custom_form_submit_response'), 30);
         add_filter('forminator_custom_form_ajax_submit_response', array($this, 'filter_forminator_custom_form_submit_response'), 30);
 
@@ -3319,22 +3320,19 @@ class Extension_E2pdf_Forminator extends Model_E2pdf_Model {
         $this->set('form_item', $form_id);
         // submitted values can't add e2pdf shortcodes to emails and response messages
         if (is_array(Forminator_CForm_Front_Action::$prepared_data)) {
-            array_walk_recursive(Forminator_CForm_Front_Action::$prepared_data, function (&$item) {
-                if (is_string($item)) {
-                    $item = str_replace('[e2pdf-', '&#91;e2pdf-', $item);
-                }
-            });
+            Forminator_CForm_Front_Action::$prepared_data = $this->helper->load('shortcode')->escape_shortcodes(Forminator_CForm_Front_Action::$prepared_data);
         }
         if (is_array(Forminator_Front_Action::$info['field_data_array'])) {
             foreach (Forminator_Front_Action::$info['field_data_array'] as $key => $field) {
-                if (isset($field['value']) && is_array($field['value'])) {
-                    array_walk_recursive(Forminator_Front_Action::$info['field_data_array'][$key]['value'], function (&$item) {
-                        if (is_string($item)) {
-                            $item = str_replace('[e2pdf-', '&#91;e2pdf-', $item);
-                        }
-                    });
-                } elseif (isset($field['value']) && is_string($field['value'])) {
-                    Forminator_Front_Action::$info['field_data_array'][$key]['value'] = str_replace('[e2pdf-', '&#91;e2pdf-', $field['value']);
+                if (isset($field['value'])) {
+                    Forminator_Front_Action::$info['field_data_array'][$key]['value'] = $this->helper->load('shortcode')->escape_shortcodes($field['value']);
+                }
+            }
+        }
+        if (isset(Forminator_Front_Action::$module_object->notifications) && is_array(Forminator_Front_Action::$module_object->notifications)) {
+            foreach (Forminator_Front_Action::$module_object->notifications as $key => $notification) {
+                if (isset($notification['email-editor'])) {
+                    Forminator_Front_Action::$module_object->notifications[$key]['email-editor'] = $this->filter_forminator_pre_escape_attribute_values($notification['email-editor']);
                 }
             }
         }
@@ -3400,7 +3398,12 @@ class Extension_E2pdf_Forminator extends Model_E2pdf_Model {
     }
 
     // mail message filter
+    public function filter_forminator_pre_escape_attribute_values($message) {
+        return $this->helper->load('shortcode')->pre_escape_attribute_values($message, '/\{[^{}]+\}/');
+    }
+
     public function filter_forminator_mail_message($message, $custom_form, $data, $entry, $mail) {
+        $message = $this->helper->load('shortcode')->escape_attribute_values($message);
         if (isset($message) && false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -3440,7 +3443,7 @@ class Extension_E2pdf_Forminator extends Model_E2pdf_Model {
                             }
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['is_tmp' => 'true']);
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'forminator_mail', $atts)]);
@@ -3488,6 +3491,7 @@ class Extension_E2pdf_Forminator extends Model_E2pdf_Model {
     // content filter
     public function filter_content($content, $type = '') {
 
+        $content = $this->helper->load('shortcode')->escape_attribute_values($content);
         if (false !== strpos($content, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -3524,7 +3528,7 @@ class Extension_E2pdf_Forminator extends Model_E2pdf_Model {
                             }
                         }
 
-                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                         if ($type == 'message') {
                             $this->helper->load('shortcode')->add($shortcode, $atts, ['iframe_download' => 'true']);
                         }

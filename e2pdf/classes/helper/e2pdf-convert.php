@@ -64,7 +64,7 @@ class Helper_E2pdf_Convert {
 
     public function to_file_dir($file_dir = '') {
         if ($file_dir) {
-            $file_dir = str_replace(['\\', './'], ['/', '.'], $file_dir);
+            $file_dir = preg_replace('#(?<=\.)/+#', '', str_replace('\\', '/', $file_dir));
         }
         return $file_dir;
     }

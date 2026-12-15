@@ -344,14 +344,9 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
     public function load_filters() {
         add_filter('e2pdf_extension_mcp_instructions', array($this, 'filter_e2pdf_extension_mcp_instructions'));
 
-        if (!get_option('e2pdf_formidable_disable_filter', '0')) {
-            add_filter('frm_display_entry_content', array(new Model_E2pdf_Filter(), 'pre_filter'), 9);
-            add_filter('frm_display_entry_content', array(new Model_E2pdf_Filter(), 'filter'), 25);
-            add_filter('frm_display_entry_content', array($this, 'filter_frm_display_entry_content'), 30, 2);
-            add_filter('frm_content', array(new Model_E2pdf_Filter(), 'pre_filter'));
-            add_filter('frm_content', array(new Model_E2pdf_Filter(), 'filter'), 25);
-        }
-
+        add_filter('frm_display_entry_content', array($this, 'filter_frm_pre_escape_attribute_values'), 9);
+        add_filter('frm_display_entry_content', array($this, 'filter_frm_display_entry_content'), 30, 2);
+        add_filter('frm_content', array($this, 'filter_frm_pre_escape_attribute_values'), 9);
         add_filter('frm_content', array($this, 'filter_frm_content'), 30, 3);
         add_filter('frm_image_html_array', array($this, 'filter_frm_image_html_array'), 10, 2);
         add_filter('frm_notification_attachment', array($this, 'filter_frm_notification_attachment'), 30, 3);
@@ -535,7 +530,7 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                                         'user_info' => isset($atts['user_info']) && $atts['user_info'] == 'true' ? true : false,
                                     )
                             );
-                            $value = str_replace($shortcode_value, $this->helper->load('shortcode')->escape($default_message), $value);
+                            $value = str_replace($shortcode_value, $this->helper->load('shortcode')->escape_shortcodes($default_message), $value);
                         } elseif (($shortcode[2] === 'default-message2' || $shortcode[2] == 'default_message2') && $this->get('cached_entry2') && class_exists('FrmEntriesHelper')) {
                             $default_message = FrmEntriesHelper::replace_default_message(
                                     str_replace(array('default-message2', 'default_message2'), array('default-message', 'default_message'), $shortcode_value),
@@ -546,7 +541,7 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                                         'user_info' => isset($atts['user_info']) && $atts['user_info'] == 'true' ? true : false,
                                     )
                             );
-                            $value = str_replace($shortcode_value, $this->helper->load('shortcode')->escape($default_message), $value);
+                            $value = str_replace($shortcode_value, $this->helper->load('shortcode')->escape_shortcodes($default_message), $value);
                         }
                     }
                 }
@@ -779,8 +774,13 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
      * @param int $dataset_id - ID of dataset
      * @return string - Content with updates shortcodes
      */
+    public function filter_frm_pre_escape_attribute_values($content) {
+        return $this->helper->load('shortcode')->pre_escape_attribute_values($content, '/\[(if|foreach)\s+(\w+)[^\]]*\].*?\[\/\1\s+\2\]|\[[^\[\]]*\]/s');
+    }
+
     public function filter_frm_content($content, $form, $dataset_id) {
 
+        $content = $this->helper->load('shortcode')->escape_attribute_values($content);
         if (false === strpos($content, '[')) {
             return $content;
         }
@@ -840,7 +840,7 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                             }
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     if ($this->get('iframe_download')) {
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['iframe_download' => 'true']);
                     }
@@ -855,6 +855,7 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
 
     public function filter_frm_display_entry_content($content, $entry = null) {
 
+        $content = $this->helper->load('shortcode')->escape_attribute_values($content);
         if (false === strpos($content, '[')) {
             return $content;
         }
@@ -907,7 +908,7 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                             }
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true', 'iframe_download' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'iframe_download' => 'true']);
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'formidable_entry', $atts)]);
                     $content = str_replace($shortcode_value, do_shortcode_tag($shortcode), $content);
                 }
@@ -1123,7 +1124,7 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                 }
 
                 remove_filter('frm_content', array($this, 'filter_frm_content'), 30);
-                $content = apply_filters('frm_content', $content, $form, $args['entry']);
+                $content = $this->helper->load('shortcode')->escape_attribute_values(apply_filters('frm_content', $content, $form, $args['entry']));
                 add_filter('frm_content', array($this, 'filter_frm_content'), 30, 3);
 
                 preg_match_all('@\[([^<>&/\[\]\x00-\x20=]++)@', $content, $matches);
@@ -1174,7 +1175,7 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                                     }
                                 }
                             }
-                            $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                            $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                             $transient = false;
                             if (isset($atts['use_args_entry']) && $atts['use_args_entry'] == 'true' && isset($atts['dataset']) && $atts['dataset'] == $dataset_id) {
                                 $dataset = 'tmp_' . $this->helper->load('encryption')->random_md5();
@@ -1333,15 +1334,6 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                     'type' => 'checkbox',
                     'checkbox_value' => '1',
                     'placeholder' => __('Use Field Keys instead Field IDs', 'e2pdf'),
-                ),
-                array(
-                    'name' => __('Filter', 'e2pdf'),
-                    'key' => 'e2pdf_formidable_disable_filter',
-                    'value' => get_option('e2pdf_formidable_disable_filter', '0'),
-                    'default_value' => '0',
-                    'type' => 'checkbox',
-                    'checkbox_value' => '1',
-                    'placeholder' => __('Disable Filter', 'e2pdf'),
                 ),
             ),
         );
@@ -4253,6 +4245,12 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
                 }
             }
             $separator = wp_kses_post($separator);
+        } else {
+            foreach ($values as $key => $value) {
+                if (!is_array($value)) {
+                    $values[$key] = str_replace('[', '&#091;', $value);
+                }
+            }
         }
         $response = implode($separator, $values);
         return $response;
@@ -4316,6 +4314,20 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
             }
         }
 
+        if (!apply_filters('e2pdf_pdf_render', false)) {
+            foreach ($values as $key => $value) {
+                if (!is_array($value)) {
+                    $values[$key] = FrmAppHelper::kses($value, 'all');
+                }
+            }
+            $separator = wp_kses_post($separator);
+        } else {
+            foreach ($values as $key => $value) {
+                if (!is_array($value)) {
+                    $values[$key] = str_replace('[', '&#091;', $value);
+                }
+            }
+        }
         $response = implode($separator, $values);
         return $response;
     }
@@ -4375,6 +4387,20 @@ class Extension_E2pdf_Formidable extends Model_E2pdf_Model {
             }
         }
 
+        if (!apply_filters('e2pdf_pdf_render', false)) {
+            foreach ($values as $key => $value) {
+                if (!is_array($value)) {
+                    $values[$key] = FrmAppHelper::kses($value, 'all');
+                }
+            }
+            $separator = wp_kses_post($separator);
+        } else {
+            foreach ($values as $key => $value) {
+                if (!is_array($value)) {
+                    $values[$key] = str_replace('[', '&#091;', $value);
+                }
+            }
+        }
         $response = implode($separator, $values);
         return $response;
     }

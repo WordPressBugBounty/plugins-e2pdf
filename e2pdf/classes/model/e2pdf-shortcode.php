@@ -15,7 +15,10 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
     // filter atts
     private function filter_atts($tag, $atts) {
-        $hash = $this->helper->load('shortcode')->get_hash_data((array) $atts);
+        if (is_array($atts)) {
+            $atts = array_map([$this->helper->load('shortcode'), 'escape_attribute_values'], $atts);
+        }
+        $hash =$this->helper->load('shortcode')->get_hash_data((array) $atts);
         $atts = apply_filters('e2pdf_model_shortcode_' . $tag . '_atts', $atts);
         if ($hash && is_array($atts) && !$this->helper->load('shortcode')->get_hash_data($atts)) {
             $atts['hash'] = $this->helper->load('shortcode')->hash($hash['keys'], $hash['context'], $atts);
@@ -119,16 +122,16 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         if ($template->extension()->verify() && $this->access('e2pdf_attachment', $attributes, $template) && $this->process_shortcode('e2pdf_attachment', $template, $attributes)) {
 
-            $template->patch('inline', $attributes->get('inline'), $entry, $attributes->get('filter'));
-            $template->patch('flatten', $attributes->get('flatten'), $entry, $attributes->get('filter'));
-            $template->patch('format', $attributes->get('format'), $entry, $attributes->get('filter'));
-            $template->patch('password', $attributes->get('password'), $entry, $attributes->get('filter'));
-            $template->patch('dpdf', $attributes->get('dpdf'), $entry, $attributes->get('filter'));
-            $template->patch('name', $attributes->get('name'), $entry, $attributes->get('filter'));
-            $template->patch('meta_title', $attributes->get('meta_title'), $entry, $attributes->get('filter'));
-            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry, $attributes->get('filter'));
-            $template->patch('meta_author', $attributes->get('meta_author'), $entry, $attributes->get('filter'));
-            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry, $attributes->get('filter'));
+            $template->patch('inline', $attributes->get('inline'), $entry);
+            $template->patch('flatten', $attributes->get('flatten'), $entry);
+            $template->patch('format', $attributes->get('format'), $entry);
+            $template->patch('password', $attributes->get('password'), $entry);
+            $template->patch('dpdf', $attributes->get('dpdf'), $entry);
+            $template->patch('name', $attributes->get('name'), $entry);
+            $template->patch('meta_title', $attributes->get('meta_title'), $entry);
+            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry);
+            $template->patch('meta_author', $attributes->get('meta_author'), $entry);
+            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry);
 
             $template->extension()->set('entry', $entry);
             $template->fill();
@@ -298,7 +301,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
                             } else {
                                 $download_name = $entry->get_data('name') ? $entry->get_data('name') : basename($pdf, '.' . pathinfo($pdf, PATHINFO_EXTENSION));
                                 $download_name = apply_filters('e2pdf_controller_frontend_e2pdf_download_name', $download_name, $entry->get('uid'), $entry->get('entry'));
-                                $file_download = 'download="' . esc_attr($this->helper->load('convert')->to_file_name($download_name . '.' . (pathinfo($pdf, PATHINFO_EXTENSION)))) . '"';
+                                $file_download = 'download="' . esc_attr($this->helper->load('shortcode')->escape_brackets($this->helper->load('convert')->to_file_name($download_name . '.' . (pathinfo($pdf, PATHINFO_EXTENSION))))) . '"';
                                 $classes[] = 'e2pdf-download-loader';
                                 if ($this->helper->load('server')->isIOS() && $this->helper->load('server')->isSafari()) {
                                     $classes[] = 'e2pdf-ios-safari-loader';
@@ -382,7 +385,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
                                 } else {
                                     $download_name = $entry->get_data('name') ? $entry->get_data('name') : basename($pdf, '.' . pathinfo($pdf, PATHINFO_EXTENSION));
                                     $download_name = apply_filters('e2pdf_controller_frontend_e2pdf_download_name', $download_name, $entry->get('uid'), $entry->get('entry'));
-                                    $file_download = 'download="' . esc_attr($this->helper->load('convert')->to_file_name($download_name . '.' . (pathinfo($pdf, PATHINFO_EXTENSION)))) . '"';
+                                    $file_download = 'download="' . esc_attr($this->helper->load('shortcode')->escape_brackets($this->helper->load('convert')->to_file_name($download_name . '.' . (pathinfo($pdf, PATHINFO_EXTENSION))))) . '"';
                                     $classes[] = 'e2pdf-download-loader';
                                     if ($this->helper->load('server')->isIOS() && $this->helper->load('server')->isSafari()) {
                                         $classes[] = 'e2pdf-ios-safari-loader';
@@ -466,16 +469,16 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
                 return $button_title;
             }
 
-            $template->patch('inline', $attributes->get('inline'), $entry, $attributes->get('filter'));
-            $template->patch('flatten', $attributes->get('flatten'), $entry, $attributes->get('filter'));
-            $template->patch('format', $attributes->get('format'), $entry, $attributes->get('filter'));
-            $template->patch('password', $attributes->get('password'), $entry, $attributes->get('filter'));
-            $template->patch('dpdf', $attributes->get('dpdf'), $entry, $attributes->get('filter'));
-            $template->patch('name', $attributes->get('name'), $entry, $attributes->get('filter'));
-            $template->patch('meta_title', $attributes->get('meta_title'), $entry, $attributes->get('filter'));
-            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry, $attributes->get('filter'));
-            $template->patch('meta_author', $attributes->get('meta_author'), $entry, $attributes->get('filter'));
-            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry, $attributes->get('filter'));
+            $template->patch('inline', $attributes->get('inline'), $entry);
+            $template->patch('flatten', $attributes->get('flatten'), $entry);
+            $template->patch('format', $attributes->get('format'), $entry);
+            $template->patch('password', $attributes->get('password'), $entry);
+            $template->patch('dpdf', $attributes->get('dpdf'), $entry);
+            $template->patch('name', $attributes->get('name'), $entry);
+            $template->patch('meta_title', $attributes->get('meta_title'), $entry);
+            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry);
+            $template->patch('meta_author', $attributes->get('meta_author'), $entry);
+            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry);
 
             if ($template->get('inline')) {
                 $classes[] = 'e2pdf-inline';
@@ -558,7 +561,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
                             if ($template->get('inline')) {
                                 $target = '_blank';
                             } else {
-                                $file_download = 'download="' . esc_attr($this->helper->load('convert')->to_file_name($download_name . '.' . $template->get('format'))) . '"';
+                                $file_download = 'download="' . esc_attr($this->helper->load('shortcode')->escape_brackets($this->helper->load('convert')->to_file_name($download_name . '.' . $template->get('format')))) . '"';
                                 $classes[] = 'e2pdf-download-loader';
                                 if ($this->helper->load('server')->isIOS() && $this->helper->load('server')->isSafari()) {
                                     $classes[] = 'e2pdf-ios-safari-loader';
@@ -632,17 +635,17 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         if ($template->extension()->verify() && $this->access('e2pdf_save', $attributes, $template) && $this->process_shortcode('e2pdf_save', $template, $attributes)) {
 
-            $template->patch('inline', $attributes->get('inline'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('flatten', $attributes->get('flatten'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('format', $attributes->get('format'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('password', $attributes->get('password'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('dpdf', $attributes->get('dpdf'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('name', $attributes->get('name'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('savename', $attributes->get('savename'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('meta_title', $attributes->get('meta_title'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('meta_subject', $attributes->get('meta_subject'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('meta_author', $attributes->get('meta_author'), $update ? $entry : null, $attributes->get('filter'));
-            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $update ? $entry : null, $attributes->get('filter'));
+            $template->patch('inline', $attributes->get('inline'), $update ? $entry : null);
+            $template->patch('flatten', $attributes->get('flatten'), $update ? $entry : null);
+            $template->patch('format', $attributes->get('format'), $update ? $entry : null);
+            $template->patch('password', $attributes->get('password'), $update ? $entry : null);
+            $template->patch('dpdf', $attributes->get('dpdf'), $update ? $entry : null);
+            $template->patch('name', $attributes->get('name'), $update ? $entry : null);
+            $template->patch('savename', $attributes->get('savename'), $update ? $entry : null);
+            $template->patch('meta_title', $attributes->get('meta_title'), $update ? $entry : null);
+            $template->patch('meta_subject', $attributes->get('meta_subject'), $update ? $entry : null);
+            $template->patch('meta_author', $attributes->get('meta_author'), $update ? $entry : null);
+            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $update ? $entry : null);
 
             if ($template->get('inline')) {
                 $entry->set_data('inline', $template->get('inline'));
@@ -659,7 +662,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
                 }
                 $dir = $attributes->get('dir');
                 if ($dir) {
-                    $dir = $attributes->get('filter') ? $template->extension()->convert_shortcodes($dir, true) : $template->extension()->render($dir);
+                    $dir = $template->extension()->render($this->helper->load('shortcode')->escape_brackets($dir));
                     $dir = rtrim(trim($this->helper->load('convert')->to_file_dir($dir)), '/') . '/';
                     if (strpos($dir, '/') !== 0 && !preg_match('/^[A-Za-z]:/', $dir)) {
                         $dir = ABSPATH . $dir;
@@ -866,7 +869,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
             } elseif ($attributes->get('gdrive')) {
                 $dir = $attributes->get('dir');
                 if ($dir) {
-                    $dir = $attributes->get('filter') ? $template->extension()->convert_shortcodes($dir, true) : $template->extension()->render($dir);
+                    $dir = $template->extension()->render($this->helper->load('shortcode')->escape_brackets($dir));
                     $dir = (new Model_E2pdf_Gdrive())->create_dir($dir);
                 } else {
                     $dir = 'root';
@@ -1329,16 +1332,16 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         if ($template->extension()->verify() && $this->access('e2pdf_zapier', $attributes, $template) && $this->process_shortcode('e2pdf_zapier', $template, $attributes)) {
 
-            $template->patch('inline', $attributes->get('inline'), $entry, $attributes->get('filter'));
-            $template->patch('flatten', $attributes->get('flatten'), $entry, $attributes->get('filter'));
-            $template->patch('format', $attributes->get('format'), $entry, $attributes->get('filter'));
-            $template->patch('password', $attributes->get('password'), $entry, $attributes->get('filter'));
-            $template->patch('dpdf', $attributes->get('dpdf'), $entry, $attributes->get('filter'));
-            $template->patch('name', $attributes->get('name'), $entry, $attributes->get('filter'));
-            $template->patch('meta_title', $attributes->get('meta_title'), $entry, $attributes->get('filter'));
-            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry, $attributes->get('filter'));
-            $template->patch('meta_author', $attributes->get('meta_author'), $entry, $attributes->get('filter'));
-            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry, $attributes->get('filter'));
+            $template->patch('inline', $attributes->get('inline'), $entry);
+            $template->patch('flatten', $attributes->get('flatten'), $entry);
+            $template->patch('format', $attributes->get('format'), $entry);
+            $template->patch('password', $attributes->get('password'), $entry);
+            $template->patch('dpdf', $attributes->get('dpdf'), $entry);
+            $template->patch('name', $attributes->get('name'), $entry);
+            $template->patch('meta_title', $attributes->get('meta_title'), $entry);
+            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry);
+            $template->patch('meta_author', $attributes->get('meta_author'), $entry);
+            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry);
 
             if (!$entry->load_by_uid()) {
                 $entry->save();
@@ -1885,16 +1888,16 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         if ($template->extension()->verify() && $this->access('e2pdf_view', $attributes, $template) && $this->process_shortcode('e2pdf_view', $template, $attributes)) {
 
-            $template->patch('inline', $attributes->get('inline'), $entry, $attributes->get('filter'));
-            $template->patch('flatten', $attributes->get('flatten'), $entry, $attributes->get('filter'));
-            $template->patch('format', $attributes->get('format'), $entry, $attributes->get('filter'));
-            $template->patch('password', $attributes->get('password'), $entry, $attributes->get('filter'));
-            $template->patch('dpdf', $attributes->get('dpdf'), $entry, $attributes->get('filter'));
-            $template->patch('name', $attributes->get('name'), $entry, $attributes->get('filter'));
-            $template->patch('meta_title', $attributes->get('meta_title'), $entry, $attributes->get('filter'));
-            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry, $attributes->get('filter'));
-            $template->patch('meta_author', $attributes->get('meta_author'), $entry, $attributes->get('filter'));
-            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry, $attributes->get('filter'));
+            $template->patch('inline', $attributes->get('inline'), $entry);
+            $template->patch('flatten', $attributes->get('flatten'), $entry);
+            $template->patch('format', $attributes->get('format'), $entry);
+            $template->patch('password', $attributes->get('password'), $entry);
+            $template->patch('dpdf', $attributes->get('dpdf'), $entry);
+            $template->patch('name', $attributes->get('name'), $entry);
+            $template->patch('meta_title', $attributes->get('meta_title'), $entry);
+            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry);
+            $template->patch('meta_author', $attributes->get('meta_author'), $entry);
+            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry);
 
             if (!$entry->load_by_uid()) {
                 $entry->save();
@@ -2079,16 +2082,16 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
 
         if ($template->extension()->verify() && $this->access('e2pdf_adobesign', $attributes, $template) && $this->process_shortcode('e2pdf_adobesign', $template, $attributes)) {
 
-            $template->patch('inline', $attributes->get('inline'), $entry, $attributes->get('filter'));
-            $template->patch('flatten', $attributes->get('flatten'), $entry, $attributes->get('filter'));
-            $template->patch('format', $attributes->get('format'), $entry, $attributes->get('filter'));
-            $template->patch('password', $attributes->get('password'), $entry, $attributes->get('filter'));
-            $template->patch('dpdf', $attributes->get('dpdf'), $entry, $attributes->get('filter'));
-            $template->patch('name', $attributes->get('name'), $entry, $attributes->get('filter'));
-            $template->patch('meta_title', $attributes->get('meta_title'), $entry, $attributes->get('filter'));
-            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry, $attributes->get('filter'));
-            $template->patch('meta_author', $attributes->get('meta_author'), $entry, $attributes->get('filter'));
-            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry, $attributes->get('filter'));
+            $template->patch('inline', $attributes->get('inline'), $entry);
+            $template->patch('flatten', $attributes->get('flatten'), $entry);
+            $template->patch('format', $attributes->get('format'), $entry);
+            $template->patch('password', $attributes->get('password'), $entry);
+            $template->patch('dpdf', $attributes->get('dpdf'), $entry);
+            $template->patch('name', $attributes->get('name'), $entry);
+            $template->patch('meta_title', $attributes->get('meta_title'), $entry);
+            $template->patch('meta_subject', $attributes->get('meta_subject'), $entry);
+            $template->patch('meta_author', $attributes->get('meta_author'), $entry);
+            $template->patch('meta_keywords', $attributes->get('meta_keywords'), $entry);
 
             $template->extension()->set('entry', $entry);
             $template->fill();
@@ -2141,7 +2144,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
                     if (!in_array('post_agreements', $disable, true) && !empty($documents)) {
                         $recipients = [];
                         if ($attributes->get('recipients') !== false) {
-                            $recipients_list = explode(',', $template->extension()->render($attributes->get('recipients')));
+                            $recipients_list = explode(',', $template->extension()->render($this->helper->load('shortcode')->escape_brackets($attributes->get('recipients'))));
                             foreach ($recipients_list as $recipient_info) {
                                 $recipients[] = [
                                     'recipientSetMemberInfos' => [
@@ -3003,6 +3006,8 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
             } else {
                 $user_meta = 'false';
             }
+        } elseif (in_array($key, apply_filters('e2pdf_user_shortcode_protected_fields', ['user_pass', 'user_activation_key', 'session_tokens', '_application_passwords'], $atts), true)) {
+            $user_meta = false;
         } elseif ($key && in_array($key, $data_fields, true) && !$meta) {
             $user = get_userdata($id);
             if (isset($user->$key)) {
@@ -3809,6 +3814,12 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $attachment_image_url = isset($atts['attachment_image_url']) && $atts['attachment_image_url'] == 'true' ? true : false;
         $size = isset($atts['size']) ? $atts['size'] : 'thumbnail';
 
+        $protected_fields = apply_filters('e2pdf_wp_users_shortcode_protected_fields', ['user_pass', 'user_activation_key', 'session_tokens', '_application_passwords'], $atts);
+
+        if ((isset($atts['fields']) && in_array($atts['fields'], $protected_fields, true)) || ($path !== false && array_intersect(explode('.', $path), $protected_fields))) {
+            return '';
+        }
+
         $args = [];
 
         if (isset($atts['fields'])) {
@@ -3822,6 +3833,16 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $post_meta = get_users(
                 apply_filters('e2pdf_model_shortcode_e2pdf_users_args', $args, $atts, $value)
         );
+
+        if (is_array($post_meta)) {
+            foreach ($post_meta as $user) {
+                if (isset($user->data)) {
+                    foreach ($protected_fields as $protected_field) {
+                        unset($user->data->$protected_field);
+                    }
+                }
+            }
+        }
 
         if ($post_meta !== false) {
 
@@ -5637,7 +5658,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         $implode = isset($atts['implode']) ? $atts['implode'] : '';
         if (isset($atts['shortcode'])) {
             $foreach_shortcode = str_replace('-', '_', $atts['shortcode']);
-            if (method_exists($this, $foreach_shortcode)) {
+            if (0 === stripos($foreach_shortcode, 'e2pdf_') && method_exists($this, $foreach_shortcode)) {
                 add_filter('e2pdf_raw_output', array($this->helper, '__return_true'), 999);
                 $data = $this->$foreach_shortcode($atts, '');
                 remove_filter('e2pdf_raw_output', array($this->helper, '__return_true'), 999);
@@ -6739,18 +6760,6 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         return apply_filters('e2pdf_model_shortcode_e2pdf_acf_repeater_response', $response, $atts, $value);
     }
 
-    // e2pdf-filter
-    public function e2pdf_filter($atts = [], $value = '') {
-        $atts = $this->filter_atts('e2pdf_filter', $atts);
-        if ($value) {
-            $search = ['[', ']', '&#091;', '&#093;'];
-            $replace = ['&#91;', '&#93;', '&#91;', '&#93;'];
-            $value = str_replace($search, $replace, $value);
-            $value = esc_attr($value);
-        }
-        return $value;
-    }
-
     public function process_shortcode($shortcode = false, $template = null, $attributes = null) {
         if (!$attributes->get('noactions') && $template->get('actions')) {
             $model_e2pdf_action = new Model_E2pdf_Action();
@@ -6870,7 +6879,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
         if (isset($check['dpdf'])) {
             $dpdf = $check['dpdf'];
             if ($template) {
-                $dpdf = $attributes->get('filter') ? $template->extension()->convert_shortcodes($dpdf, true) : $template->extension()->render($dpdf);
+                $dpdf = $template->extension()->render($this->helper->load('shortcode')->escape_brackets($dpdf));
             }
             $dpdf = trim($dpdf);
             $site_url = site_url('/');
@@ -6973,7 +6982,7 @@ class Model_E2pdf_Shortcode extends Model_E2pdf_Model {
             } else {
                 $dir = $check['dir'];
                 if ($template) {
-                    $dir = $attributes->get('filter') ? $template->extension()->convert_shortcodes($dir, true) : $template->extension()->render($dir);
+                    $dir = $template->extension()->render($this->helper->load('shortcode')->escape_brackets($dir));
                 }
                 $dir = rtrim(trim($this->helper->load('convert')->to_file_dir($dir)), '/') . '/';
                 if (strpos($dir, '/') !== 0 && !preg_match('/^[A-Za-z]:/', $dir)) {

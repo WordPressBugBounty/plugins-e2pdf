@@ -687,10 +687,16 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
             add_filter('wpcf7_mail_tag_replaced_uacf7_signature', array($this, 'filter_wpcf7_file_mail_tag'), 99, 4);
             add_filter('wpcf7_mail_tag_replaced_uacf7_signature*', array($this, 'filter_wpcf7_file_mail_tag'), 99, 4);
 
+            $value = preg_replace('/!%([a-zA-Z_][0-9a-zA-Z:._-]*)%!/', '[$1]', $value);
             if ($this->get('cached_submission')) {
+                $encode = function ($replaced) {
+                    return is_string($replaced) ? str_replace(['&', '['], ['&amp;', '&amp;#91;'], $replaced) : $replaced;
+                };
+                add_filter('wpcf7_mail_tag_replaced', $encode, 100);
                 $value = htmlentities($value, ENT_NOQUOTES);
                 $value = $this->get('cached_submission')->get_contact_form()->filter_message($value);
                 $value = html_entity_decode($value);
+                remove_filter('wpcf7_mail_tag_replaced', $encode, 100);
             }
 
             remove_filter('wpcf7_mail_tag_replaced_file', array($this, 'filter_wpcf7_file_mail_tag'), 99);
@@ -1409,6 +1415,10 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
 
         $properties = $submission->get_contact_form()->get_properties();
 
+        if (false !== strpos($properties['messages']['mail_sent_ok'] . $properties['mail']['body'] . $properties['mail']['attachments'] . $properties['mail_2']['body'] . $properties['mail_2']['attachments'], '[e2pdf-')) {
+            add_filter('wpcf7_mail_tag_replaced', array($this->helper->load('shortcode'), 'escape_shortcodes'), 99);
+        }
+
         if (isset($properties['messages']['mail_sent_ok']) && $properties['messages']['mail_sent_ok']) {
             $properties['messages']['mail_sent_ok'] = $this->filter_success_message($properties['messages']['mail_sent_ok']);
         }
@@ -1436,7 +1446,7 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
         }
 
         $success_message = $submission->get_response();
-        if (false !== strpos($success_message, '[')) {
+        if (false !== strpos($success_message, '[') && has_filter('wpcf7_mail_tag_replaced', array($this->helper->load('shortcode'), 'escape_shortcodes'))) {
             $shortcode_tags = array(
                 'e2pdf-download',
                 'e2pdf-save',
@@ -1485,6 +1495,7 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
     public function filter_success_message($success_message) {
         $form_id = class_exists('WPCF7_Submission') && WPCF7_Submission::get_instance() ? WPCF7_Submission::get_instance()->get_contact_form()->id() : 0;
         if (false !== strpos($success_message, '[')) {
+            $success_message = $this->disable_field_tags($success_message);
             $shortcode_tags = array(
                 'e2pdf-download',
                 'e2pdf-save',
@@ -1532,6 +1543,7 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
         $form_id = class_exists('WPCF7_Submission') && WPCF7_Submission::get_instance() ? WPCF7_Submission::get_instance()->get_contact_form()->id() : 0;
 
         if (false !== strpos($success_message, '[')) {
+            $success_message = $this->disable_field_tags($success_message);
             $shortcode_tags = array(
                 'e2pdf-download',
                 'e2pdf-save',
@@ -1600,6 +1612,18 @@ class Extension_E2pdf_Wpcf7 extends Model_E2pdf_Model {
         }
 
         return $success_message;
+    }
+
+    // mail tags inside e2pdf shortcodes are replaced with markers, values are rendered from the submission
+    public function disable_field_tags($value) {
+        $tags = implode('|', array_map('preg_quote', $this->helper->shortcodes('main')));
+        return preg_replace_callback(
+                '/\[(?:' . $tags . ')(?=[\s\]\/])(?:[^\[\]]|\[[\t ]*[a-zA-Z_][0-9a-zA-Z:._-]*[\t ]*\])*\]/',
+                function ($m) {
+                    return preg_replace('/\[[\t ]*([a-zA-Z_][0-9a-zA-Z:._-]*)[\t ]*\]/', '!%$1%!', $m[0]);
+                },
+                $value
+        );
     }
 
     // filter mail tag

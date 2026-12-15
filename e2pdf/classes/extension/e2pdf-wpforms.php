@@ -62,9 +62,19 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
                         $this->set('cached_entry', $cached_entry);
                     } else {
                         if ($this->get('dataset') && function_exists('wpforms') && wpforms()->entry) {
-                            $this->set('cached_entry', wpforms()->entry->get($this->get('dataset')));
+                            $this->set('cached_entry', wpforms()->entry->get($this->get('dataset'), ['cap' => false]));
                         }
                     }
+                }
+                break;
+            case 'args':
+                if ($this->get('cached_entry') && is_array($value)) {
+                    foreach ($value as $arg_key => $arg_value) {
+                        $value[$arg_key] = preg_replace_callback('/\{field_(?:value_)?id="\d+"\}/', function ($m) {
+                            return $this->render_shortcodes($m[0]);
+                        }, $arg_value);
+                    }
+                    $this->options->args = $value;
                 }
                 break;
             default:
@@ -345,7 +355,7 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
 
     // filter wp mail
     public function filter_wp_mail($args = array()) {
-        $message = $this->helper->load('shortcode')->unwrap($args['message'], $this->helper->shortcodes('attachment'));
+        $message = $this->helper->load('shortcode')->enable_shortcodes($args['message'], $this->helper->shortcodes('attachment'));
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-save',
@@ -432,8 +442,9 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
         add_filter('e2pdf_extension_mcp_instructions', array($this, 'filter_e2pdf_extension_mcp_instructions'));
         add_filter('wpforms_frontend_confirmation_message', array($this, 'filter_wpforms_frontend_confirmation_message'), 10, 4);
         add_filter('wpforms_emails_send_email_data', array($this, 'filter_wpforms_emails_send_email_data'), 11, 2);
-        add_filter('wpforms_process_smart_tags', array(new Model_E2pdf_Filter(), 'pre_filter'), 0);
-        add_filter('wpforms_process_smart_tags', array(new Model_E2pdf_Filter(), 'filter'), 999);
+        add_filter('wpforms_process_smart_tags', array($this, 'filter_wpforms_process_smart_tags'), 0);
+        add_filter('wpforms_emails_mailer_get_message', array($this->helper->load('shortcode'), 'escape_attribute_values'), 999);
+        add_filter('wpforms_email_message', array($this->helper->load('shortcode'), 'escape_attribute_values'), 999);
 
         // hooks
         add_filter('wpforms_entry_table_actions', array($this, 'hook_wpforms_row_actions'), 10, 2);
@@ -449,9 +460,17 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
         });
     }
 
+    public function filter_wpforms_process_smart_tags($content) {
+        if (is_string($content) && false !== strpos($content, '[e2pdf-')) {
+            add_filter('wpforms_smarttags_process_value', array($this->helper->load('shortcode'), 'escape_shortcodes'), 99);
+        }
+        return $this->helper->load('shortcode')->pre_escape_attribute_values($content, '/\{[^{}]+\}/');
+    }
+
     // frontend confirmation message filter
     public function filter_wpforms_frontend_confirmation_message($message, $form_data, $fields, $dataset) {
-        if (false !== strpos($message, '[')) {
+        $message = $this->helper->load('shortcode')->escape_attribute_values($message);
+        if (false !== strpos($message, '[') && has_filter('wpforms_smarttags_process_value', array($this->helper->load('shortcode'), 'escape_shortcodes'))) {
             $shortcode_tags = array(
                 'e2pdf-download',
                 'e2pdf-save',
@@ -490,6 +509,7 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
     // send email data filter
     public function filter_wpforms_emails_send_email_data($mail, $data) {
         if ($mail && isset($mail['message'])) {
+            $mail['message'] = $this->helper->load('shortcode')->escape_attribute_values($mail['message']);
             if (false !== strpos($mail['message'], '[')) {
                 $shortcode_tags = array(
                     'e2pdf-download',
@@ -503,6 +523,15 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
                 if (!empty($tagnames)) {
                     $options = get_option('wpforms_settings', false);
                     $async = is_array($options) && !empty($options['email-async']) ? wp_unslash($options['email-async']) : false;
+                    if (!$async) {
+                        $mail['message'] = preg_replace_callback(
+                                '/\[(?:' . implode('|', array_map('preg_quote', $tagnames)) . ')(?=[\s\]\/])[^\[\]]*\]/',
+                                function ($m) {
+                                    return preg_replace('/\{field_(value_)?id="(\d+)"\}/', '!%${1}${2}%!', $m[0]);
+                                },
+                                $mail['message']
+                        );
+                    }
                     preg_match_all('/' . $this->helper->load('shortcode')->get_shortcode_regex($tagnames) . '/', $mail['message'], $shortcodes);
                     foreach ($shortcodes[0] as $key => $shortcode_value) {
                         $file = false;
@@ -527,11 +556,11 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
                                 }
                             }
                         }
-                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                         if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
                             if ($async) {
                                 $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'wpforms_mail', $atts)]);
-                                $mail['message'] = str_replace($shortcode_value, $this->helper->load('shortcode')->wrap($shortcode), $mail['message']);
+                                $mail['message'] = str_replace($shortcode_value, $this->helper->load('shortcode')->disable_shortcodes($this->helper->load('shortcode')->pre_escape_attribute_values('[' . $shortcode[2] . $shortcode[3] . ']', '/\{[^{}]+\}/'), array($shortcode[2])), $mail['message']);
                             } else {
                                 $this->helper->load('shortcode')->add($shortcode, $atts, ['is_tmp' => 'true']);
                                 $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'wpforms_mail', $atts)]);
@@ -575,10 +604,11 @@ class Extension_E2pdf_Wpforms extends Model_E2pdf_Model {
                 $value = $this->helper->load('field')->wrapper_shortcodes($value, $this, $field);
             }
             $value = $this->helper->load('field')->do_shortcodes($value, $this, $field);
+            $value = preg_replace('/!%(value_)?(\d+)%!/', '{field_${1}id="${2}"}', $value);
             if (function_exists('wpforms_process_smart_tags')) {
                 add_filter('wpforms_smart_tags_formatted_field_value', array($this, 'filter_wpforms_smart_tags_formatted_field_value'), 99, 4);
                 add_filter('wpforms_smarttags_process_value', array($this, 'filter_wpforms_smarttags_process_value'), 10, 6);
-                $value = wpforms_process_smart_tags($value, wpforms_decode($this->get('cached_form')->post_content), wpforms_decode($this->get('cached_entry')->fields), $this->get('cached_entry')->entry_id);
+                $value = $this->helper->load('shortcode')->escape_attribute_values(wpforms_process_smart_tags($value, wpforms_decode($this->get('cached_form')->post_content), wpforms_decode($this->get('cached_entry')->fields), $this->get('cached_entry')->entry_id));
                 remove_filter('wpforms_smarttags_process_value', array($this, 'filter_wpforms_smarttags_process_value'), 10);
                 remove_filter('wpforms_smart_tags_formatted_field_value', array($this, 'filter_wpforms_smart_tags_formatted_field_value'), 99);
             }

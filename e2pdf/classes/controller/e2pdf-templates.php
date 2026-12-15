@@ -667,7 +667,7 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
                         if ($xml->fonts) {
                             foreach ($xml->fonts->children() as $key => $font) {
                                 $title = (string) $font->title;
-                                $name = (string) $font->name;
+                                $name = sanitize_file_name(wp_basename((string) $font->name));
                                 $value = (string) $font->value;
 
                                 if ($title == 'Noto Sans' && $name == 'NotoSans-Regular.ttf') {
@@ -708,7 +708,7 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
 
                         if ($xml->pdf->images) {
                             foreach ($xml->pdf->images->children() as $key => $image) {
-                                $page_id = (string) $image->page_id;
+                                $page_id = (int) $image->page_id;
                                 $image_source = (string) $image->source;
                                 file_put_contents($pdf_dir . 'images/' . $page_id . '.png', base64_decode($image_source), LOCK_EX);
                             }
@@ -943,7 +943,7 @@ class Controller_E2pdf_Templates extends Helper_E2pdf_View {
     // screen action
     public function screen_action() {
         $option = $this->post->get('wp_screen_options');
-        if (is_array($option) && isset($option['option'], $option['value']) && $option['option'] === 'e2pdf_templates_screen_per_page') {
+        if (wp_verify_nonce($this->post->get('screenoptionnonce'), 'screen-options-nonce') && is_array($option) && isset($option['option'], $option['value']) && $option['option'] === 'e2pdf_templates_screen_per_page') {
             $per_page = (int) $option['value'];
             if ($per_page > 0) {
                 update_option($option['option'], $per_page);

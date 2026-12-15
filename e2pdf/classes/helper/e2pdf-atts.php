@@ -71,7 +71,6 @@ class Helper_E2pdf_Atts {
                 case 'create_dir':
                 case 'create_index':
                 case 'create_htaccess':
-                case 'filter':
                 case 'single_page_mode':
                 case 'is_tmp':
                     if (isset($this->atts[$key])) {
@@ -144,7 +143,7 @@ class Helper_E2pdf_Atts {
 
         if ($template) {
             if ($this->get('button_title') !== false) {
-                $button_title = $this->get('filter') ? $template->extension()->convert_shortcodes($this->get('button_title'), true) : $template->extension()->render($this->get('button_title'));
+                $button_title = $template->extension()->render($this->helper->load('shortcode')->escape_brackets($this->get('button_title')));
             } elseif ($template->get('button_title')) {
                 $button_title = $template->extension()->render(
                         $this->helper->load('translator')->pre_translate(
@@ -157,6 +156,8 @@ class Helper_E2pdf_Atts {
                 $button_title = $this->get('button_title');
             }
         }
+
+        $button_title = $this->helper->load('shortcode')->escape_brackets($button_title);
 
         if (false !== strpos($button_title, '<')) {
             $button_title = wp_kses_post($button_title);

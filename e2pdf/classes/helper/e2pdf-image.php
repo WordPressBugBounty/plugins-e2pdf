@@ -51,7 +51,7 @@ class Helper_E2pdf_Image {
                 }
             }
             if (!$source) {
-                if ((0 === strpos($value, ABSPATH) || 0 === strpos($value, '/')) && @file_exists($value) && $this->get_extension($value)) {
+                if ((0 === strpos($value, ABSPATH) || 0 === strpos($value, '/')) && @file_exists($value) && $this->get_extension($value) && !$this->helper->load('filter')->is_generated($value)) {
                     if ($extension == 'formidable' && class_exists('FrmProFileField') && !@is_readable($value)) {
                         FrmProFileField::chmod($value, apply_filters('frm_protected_file_readonly_permission', 0400));
                         if (@!is_readable($value)) {
@@ -71,7 +71,7 @@ class Helper_E2pdf_Image {
                     if ($protected) {
                         FrmProFileField::chmod($value, 0200);
                     }
-                } elseif (@file_exists(ABSPATH . $value) && $this->get_extension(ABSPATH . $value)) {
+                } elseif (@file_exists(ABSPATH . $value) && $this->get_extension(ABSPATH . $value) && !$this->helper->load('filter')->is_generated(ABSPATH . $value)) {
                     if ($extension == 'formidable' && class_exists('FrmProFileField') && !@is_readable(ABSPATH . $value)) {
                         FrmProFileField::chmod(ABSPATH . $value, apply_filters('frm_protected_file_readonly_permission', 0400));
                         if (@!is_readable(ABSPATH . $value)) {
@@ -203,7 +203,7 @@ class Helper_E2pdf_Image {
      * @return array();
      */
     public function get_by_url($url) {
-        $response = wp_remote_get(
+        $response = wp_safe_remote_get(
                 $url,
                 array(
                     'timeout' => get_option('e2pdf_images_timeout', '30'),

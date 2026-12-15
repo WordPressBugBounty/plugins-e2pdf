@@ -217,6 +217,16 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
                     }
                 }
                 break;
+            case 'args':
+                if ($this->get('cached_entry') && is_array($value)) {
+                    foreach ($value as $arg_key => $arg_value) {
+                        $value[$arg_key] = preg_replace_callback('/\{field:[^{}\s]+\}/', function ($m) {
+                            return $this->render_shortcodes($m[0]);
+                        }, $arg_value);
+                    }
+                    $this->options->args = $value;
+                }
+                break;
             default:
                 break;
         }
@@ -398,7 +408,13 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
                 add_filter('wp_kses_allowed_html', [$this->helper->load('shortcode'), 'filter_wp_kses_allowed_html'], 10, 2);
                 add_filter('safe_style_css', [$this->helper->load('shortcode'), 'filter_safe_style_css']);
             }
-            $settings['success_msg'] = $this->filter_content($settings['success_msg'], $this->get('dataset'), false, 'message', $form_id);
+            $settings['success_msg'] = $this->filter_content($settings['success_msg'], $this->get('dataset'), 'message', $form_id);
+        } elseif ($type == 'email') {
+            foreach (['email_message', 'email_message_plain'] as $key) {
+                if (isset($settings[$key])) {
+                    $settings[$key] = $this->helper->load('shortcode')->pre_escape_attribute_values($settings[$key], '/\{[^{}]+\}/');
+                }
+            }
         }
         return $settings;
     }
@@ -441,7 +457,7 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
 
     // email attachments filter
     public function filter_ninja_forms_action_email_attachments($attachments, $data, $action_settings) {
-        $message = isset($action_settings['email_message']) ? $action_settings['email_message'] : '';
+        $message = isset($action_settings['email_message']) ? $this->helper->load('shortcode')->escape_attribute_values($action_settings['email_message']) : '';
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-attachment',
@@ -470,7 +486,7 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
                             }
                         }
                     }
-                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                    $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                     if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedIf
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['is_tmp' => 'true']);
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'ninja_mail', $atts)]);
@@ -498,7 +514,7 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
         if (!$dataset_id) {
             $dataset_id = isset($action_settings['sub_id']) ? $action_settings['sub_id'] : false;
         }
-        $message = $this->filter_content($message, $dataset_id, true, '', isset($data['form_id']) ? $data['form_id'] : 0);
+        $message = $this->filter_content($this->helper->load('shortcode')->escape_attribute_values($message), $dataset_id, '', isset($data['form_id']) ? $data['form_id'] : 0);
         return $message;
     }
 
@@ -526,7 +542,7 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
     }
 
     // filter content
-    public function filter_content($message, $dataset_id, $filter, $type = '', $form_id = 0) {
+    public function filter_content($message, $dataset_id, $type = '', $form_id = 0) {
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
@@ -553,9 +569,6 @@ class Extension_E2pdf_Ninja extends Model_E2pdf_Model {
                         }
                     }
                     $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
-                    if (!isset($atts['filter']) && $filter) {
-                        $shortcode[3] .= ' filter="true"';
-                    }
                     if (!isset($atts['iframe_download']) && $type == 'message') {
                         $shortcode[3] .= ' iframe_download="true"';
                     }

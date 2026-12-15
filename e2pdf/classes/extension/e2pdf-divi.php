@@ -162,6 +162,14 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
                     }
                 }
                 break;
+            case 'args':
+                if (!empty($this->get('cached_meta')) && is_array($value)) {
+                    foreach ($value as $arg_key => $arg_value) {
+                        $value[$arg_key] = $this->helper->load('convert')->stritr($arg_value, $this->get('cached_meta'));
+                    }
+                    $this->options->args = $value;
+                }
+                break;
             default:
                 break;
         }
@@ -1110,7 +1118,7 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
             return $args;
         }
 
-        $args['message'] = $this->helper->load('shortcode')->unwrap($args['message'], $this->helper->shortcodes('main'));
+        $args['message'] = $this->helper->load('shortcode')->enable_shortcodes($args['message'], $this->helper->shortcodes('main'));
 
         if (isset($args['message'])) {
             if (false !== strpos($args['message'], '[')) {
@@ -1127,8 +1135,9 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
                     preg_match_all('/' . $this->helper->load('shortcode')->get_shortcode_regex($tagnames) . '/', $args['message'], $shortcodes);
                     foreach ($shortcodes[0] as $key => $shortcode_value) {
                         $shortcode = $this->helper->load('shortcode')->get_shortcode($shortcodes, $key);
+                        $shortcode[3] = preg_replace('/!%([^!%\s"]+)%!/', '%%$1%%', $shortcode[3]);
                         $atts = shortcode_parse_atts($shortcode[3]);
-                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true', 'filter' => 'true']);
+                        $this->helper->load('shortcode')->add($shortcode, $atts, ['apply' => 'true']);
                         $file = false;
                         if ($this->helper->load('shortcode')->is_attachment($shortcode, $atts)) {
                             $this->helper->load('shortcode')->add($shortcode, $atts, ['is_tmp' => 'true']);
@@ -1232,6 +1241,12 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
             add_filter('et_pb_module_shortcode_attributes', [$this, 'filter_et_pb_module_shortcode_attributes'], 30, 5);
         }
         add_filter('et_module_shortcode_output', [$this, 'filter_et_module_shortcode_output'], 30, 3);
+        add_filter('et_module_shortcode_output', function ($output, $render_slug, $form) {
+            if ((defined('PWH_DCFH_PLUGIN_FILE') || defined('KS_PAC_DCFH_PLUGIN_FILE')) && !$this->divi5()) {
+                return $this->filter_et_module_shortcode_output($output, $render_slug, $form, true);
+            }
+            return $output;
+        }, 9, 3);
 
         // Divi 5
         add_filter('divi_module_library_register_module_attrs', [$this, 'filter_divi_module_library_register_module_attrs'], 11, 2);
@@ -1597,12 +1612,14 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
                                 $module_attrs['module']['advanced']['successMessage']['desktop']['value'] = str_replace($shortcode_value, do_shortcode_tag($shortcode), $module_attrs['module']['advanced']['successMessage']['desktop']['value']);
                                 break;
                             case 'email':
-                                $module_attrs['email']['innerContent']['desktop']['value'] = str_replace($shortcode_value, $this->helper->load('shortcode')->wrap($shortcode), $module_attrs['email']['innerContent']['desktop']['value']);
+                                $shortcode[3] = preg_replace('/%%([^%\s"]+)%%/', '!%$1%!', $shortcode[3]);
+                                $module_attrs['email']['innerContent']['desktop']['value'] = str_replace($shortcode_value, $this->helper->load('shortcode')->disable_shortcodes($shortcode), $module_attrs['email']['innerContent']['desktop']['value']);
                                 break;
                             case 'adminEmailRichTextMessage':
                             case 'confirmationEmailMessage':
                             case 'confirmationEmailRichTextMessage':
-                                $messages[$message_key] = str_replace($shortcode_value, $this->helper->load('shortcode')->wrap($shortcode), $messages[$message_key]);
+                                $shortcode[3] = preg_replace('/%%([^%\s"]+)%%/', '!%$1%!', $shortcode[3]);
+                                $messages[$message_key] = str_replace($shortcode_value, $this->helper->load('shortcode')->disable_shortcodes($shortcode), $messages[$message_key]);
                                 break;
                             default:
                                 break;
@@ -1891,10 +1908,11 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
                             }
                         }
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'divi_mail', $atts)]);
+                        $shortcode[3] = preg_replace('/%%([^%\s"]+)%%/', '!%$1%!', $shortcode[3]);
                         if ($admin_email_rich_text) {
-                            $props['custom_message_richtext'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->wrap($shortcode), $props['custom_message_richtext']);
+                            $props['custom_message_richtext'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->disable_shortcodes($shortcode), $props['custom_message_richtext']);
                         } else {
-                            $props['custom_message'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->wrap($shortcode), $props['custom_message']);
+                            $props['custom_message'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->disable_shortcodes($shortcode), $props['custom_message']);
                         }
                     }
                 }
@@ -1934,10 +1952,11 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
                             }
                         }
                         $this->helper->load('shortcode')->add($shortcode, $atts, ['hash' => $this->helper->load('shortcode')->hash($hash_data, 'divi_mail', $atts)]);
+                        $shortcode[3] = preg_replace('/%%([^%\s"]+)%%/', '!%$1%!', $shortcode[3]);
                         if ($user_email_rich_text) {
-                            $props['confirmation_message_richtext'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->wrap($shortcode), $props['confirmation_message_richtext']);
+                            $props['confirmation_message_richtext'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->disable_shortcodes($shortcode), $props['confirmation_message_richtext']);
                         } else {
-                            $props['confirmation_email_message'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->wrap($shortcode), $props['confirmation_email_message']);
+                            $props['confirmation_email_message'] = str_replace($this->encode_shortcodes($shortcode_value), $this->helper->load('shortcode')->disable_shortcodes($shortcode), $props['confirmation_email_message']);
                         }
                     }
                 }
@@ -1948,10 +1967,17 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
     }
 
     // filter shortcode output
-    public function filter_et_module_shortcode_output($output, $render_slug, $form) {
+    public function filter_et_module_shortcode_output($output, $render_slug, $form, $tokenize = false) {
 
         if ($render_slug !== 'et_pb_contact_form') {
             return $output;
+        }
+
+        if (!$tokenize && $this->get('divi_success_tokens')) {
+            foreach ($this->get('divi_success_tokens') as $token => $shortcode) {
+                $output = str_replace($token, do_shortcode_tag($shortcode), $output);
+            }
+            $this->set('divi_success_tokens', false);
         }
 
         $et_contact_proccess = array_search('et_contact_proccess', (array) $_POST);
@@ -1980,13 +2006,23 @@ class Extension_E2pdf_Divi extends Model_E2pdf_Model {
                 $tagnames = array_intersect($shortcode_tags, $matches[1]);
                 if (!empty($tagnames)) {
                     preg_match_all('/' . $this->helper->load('shortcode')->get_shortcode_regex($tagnames) . '/', $success_message, $shortcodes);
+                    $tokens = [];
                     foreach ($shortcodes[0] as $key => $shortcode_value) {
                         $shortcode = $this->helper->load('shortcode')->get_shortcode($shortcodes, $key);
-                        if (isset($form->props['enable_multistep']) && 'on' === $form->props['enable_multistep']) {
-                            $output = str_replace($shortcode_value, do_shortcode_tag($shortcode), $output);
+                        if ($tokenize) {
+                            $replace = 'e2pdf' . wp_generate_password(32, false);
+                            $tokens[$replace] = $shortcode;
                         } else {
-                            $output = str_replace(str_replace(['"'], ['&quot;'], $shortcode_value), do_shortcode_tag($shortcode), $output);
+                            $replace = do_shortcode_tag($shortcode);
                         }
+                        if (isset($form->props['enable_multistep']) && 'on' === $form->props['enable_multistep']) {
+                            $output = str_replace($shortcode_value, $replace, $output);
+                        } else {
+                            $output = str_replace(str_replace(['"', "'"], ['&quot;', '&#039;'], $shortcode_value), $replace, $output);
+                        }
+                    }
+                    if ($tokenize) {
+                        $this->set('divi_success_tokens', $tokens);
                     }
                 }
             }

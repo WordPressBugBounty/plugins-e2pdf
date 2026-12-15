@@ -120,10 +120,12 @@ class Extension_E2pdf_Everest extends Model_E2pdf_Model {
     // load filters
     public function load_filters() {
         add_filter('e2pdf_extension_mcp_instructions', array($this, 'filter_e2pdf_extension_mcp_instructions'));
+        add_filter('everest_forms_process_smart_tags', array($this, 'filter_everest_forms_pre_escape_attribute_values'), 0);
         add_filter('everest_forms_add_success', array($this, 'filter_everest_forms_add_success'));
         add_filter('everest_forms_email_attachments', array($this, 'filter_everest_forms_email_attachments'), 10, 2);
-        add_filter('everest_forms_email_message', array($this, 'filter_everest_forms_email_message'), 10);
-        add_filter('everest_forms_email_template_message', array($this, 'filter_everest_forms_email_message'), 10);
+        add_filter('everest_forms_entry_email_data', array($this, 'filter_everest_forms_entry_email_data'), 10, 3);
+        add_filter('everest_forms_email_message', array($this, 'filter_everest_forms_email_message'), 10, 2);
+        add_filter('everest_forms_email_template_message', array($this, 'filter_everest_forms_email_message'), 10, 2);
         add_filter('everest_forms_entry_table_actions', array($this, 'hook_everest_row_actions'), 10, 2);
         add_filter('everest_forms_after_success_ajax_message', array($this, 'filter_everest_forms_after_success_ajax_message'), 99, 3);
         add_filter('everest_forms_smart_tags_value', array($this, 'filter_everest_forms_field_value'), 99);
@@ -248,9 +250,10 @@ class Extension_E2pdf_Everest extends Model_E2pdf_Model {
                 $value = $this->helper->load('field')->wrapper_shortcodes($value, $this, $field);
             }
             $value = $this->helper->load('field')->do_shortcodes($value, $this, $field);
+            $value = preg_replace('/!%([0-9a-zA-Z_-]+)%!/', '{field_id="$1"}', $value);
 
             add_filter('everest_forms_process_smart_tags', array($this, 'filter_everest_forms_process_smart_tags'), 0, 3);
-            $value = apply_filters('everest_forms_process_smart_tags', $value, $this->get('cached_form_data'), $this->get('cached_fields'), $this->get('dataset'));
+            $value = $this->helper->load('shortcode')->escape_attribute_values(apply_filters('everest_forms_process_smart_tags', $value, $this->get('cached_form_data'), $this->get('cached_fields'), $this->get('dataset')));
             remove_filter('everest_forms_process_smart_tags', array($this, 'filter_everest_forms_process_smart_tags'), 99);
 
             $value = $this->helper->load('field')->render(
@@ -1007,8 +1010,6 @@ class Extension_E2pdf_Everest extends Model_E2pdf_Model {
             }
             $field_label = implode('', $field_label);
             $field_id = $field_label . '_' . $field_id;
-        } else {
-            $field_id = $field_id;
         }
         if ($field_type != 'repeater-fields' && isset($field['repeater-fields']) && $field['repeater-fields'] == 'yes') {
             $field_id .= '_1';
@@ -1109,22 +1110,28 @@ class Extension_E2pdf_Everest extends Model_E2pdf_Model {
 
     // field value filter
     public function filter_everest_forms_field_value($value) {
-        if (is_array($value)) {
-            array_walk_recursive($value, function (&$item) {
-                if (is_string($item)) {
-                    $item = str_replace('[e2pdf-', '&#91;e2pdf-', $item);
-                }
-            });
-        } elseif (is_string($value)) {
-            $value = str_replace('[e2pdf-', '&#91;e2pdf-', $value);
-        }
-        return $value;
+        return $this->helper->load('shortcode')->escape_shortcodes($value);
     }
 
     // email message filter
-    public function filter_everest_forms_email_message($message) {
-        $message = $this->filter_message($message, 'mail');
+    public function filter_everest_forms_email_message($message, $emails = null) {
+        if (!isset($emails->form_data['settings']['email']) || false === strpos(serialize($emails->form_data['settings']['email']), '[e2pdf-')) {
+            return $message;
+        }
+        $message = $this->filter_message(str_replace('e2pdf-escaped-shortcode-', '&#91;e2pdf-', $message), 'mail');
         return $message;
+    }
+
+    // everest decodes the email message before e2pdf runs, [e2pdf- of the values is kept as text until then
+    public function filter_everest_forms_entry_email_data($fields, $entry = [], $form_data = []) {
+        if (is_array($fields) && isset($form_data['settings']['email']) && false !== strpos(serialize($form_data['settings']['email']), '[e2pdf-')) {
+            array_walk_recursive($fields, function (&$item) {
+                if (is_string($item)) {
+                    $item = str_replace('[e2pdf-', 'e2pdf-escaped-shortcode-', $item);
+                }
+            });
+        }
+        return $fields;
     }
 
     // add success filter
@@ -1134,6 +1141,10 @@ class Extension_E2pdf_Everest extends Model_E2pdf_Model {
             add_action('everest_forms_after_template_part', array($this, 'action_everest_forms_after_template_part'), 99);
         }
         return $message;
+    }
+
+    public function filter_everest_forms_pre_escape_attribute_values($content) {
+        return $this->helper->load('shortcode')->pre_escape_attribute_values($content, '/\{[^{}]+\}/');
     }
 
     // process smart tags filter
@@ -1223,6 +1234,16 @@ class Extension_E2pdf_Everest extends Model_E2pdf_Model {
 
     // message filter
     public function filter_message($message = '', $type = 'message') {
+        if ($type == 'message' && false !== strpos($message, '{field_id="')) {
+            $message = preg_replace_callback(
+                    '/\[(?:' . implode('|', array_map('preg_quote', $this->helper->shortcodes('main'))) . ')(?=[\s\]\/])[^\[\]]*\]/',
+                    function ($m) {
+                        return preg_replace('/\{field_id="([0-9a-zA-Z_-]+)"\}/', '!%$1%!', $m[0]);
+                    },
+                    $message
+            );
+        }
+        $message = $this->helper->load('shortcode')->escape_attribute_values($message);
         if (false !== strpos($message, '[')) {
             $shortcode_tags = array(
                 'e2pdf-download',
