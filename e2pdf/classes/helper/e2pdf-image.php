@@ -15,6 +15,7 @@ if (!defined('ABSPATH')) {
 class Helper_E2pdf_Image {
 
     private $helper;
+    public $cache = array();
 
     public function __construct() {
         $this->helper = Helper_E2pdf_Helper::instance();
@@ -26,6 +27,14 @@ class Helper_E2pdf_Image {
      * @return mixed - Base64 encoded image OR FALSE
      */
     public function get_image($value, $extension = false, $field = array()) {
+        $cache_key = $value . '|' . $extension;
+        if (!empty($field['properties']['quality']) && $field['properties']['quality'] != '-1' && isset($field['width']) && isset($field['height'])) {
+            $cache_key .= '|' . (int) $field['properties']['quality'] . '|' . (int) $field['width'] . '|' . (int) $field['height'];
+        }
+        $cache_key = md5($cache_key);
+        if (isset($this->cache[$cache_key])) {
+            return $this->cache[$cache_key];
+        }
         $source = false;
         $protected = false;
         if ($value) {
@@ -115,6 +124,7 @@ class Helper_E2pdf_Image {
                 }
             }
         }
+        $this->cache[$cache_key] = $source;
         return $source;
     }
 

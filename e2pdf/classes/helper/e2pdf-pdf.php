@@ -15,6 +15,7 @@ if (!defined('ABSPATH')) {
 class Helper_E2pdf_Pdf {
 
     private $helper;
+    public $cache = array();
 
     public function __construct() {
         $this->helper = Helper_E2pdf_Helper::instance();
@@ -26,6 +27,10 @@ class Helper_E2pdf_Pdf {
      * @return mixed - Base64 encoded Pdf OR FALSE
      */
     public function get_pdf($value, $extension = false) {
+        $cache_key = md5($value . '|' . $extension);
+        if (isset($this->cache[$cache_key])) {
+            return $this->cache[$cache_key];
+        }
         $source = false;
         $protected = false;
         if ($value) {
@@ -90,6 +95,7 @@ class Helper_E2pdf_Pdf {
                 }
             }
         }
+        $this->cache[$cache_key] = $source;
         return $source;
     }
 

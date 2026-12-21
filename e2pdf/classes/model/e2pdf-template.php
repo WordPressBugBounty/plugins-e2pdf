@@ -797,6 +797,18 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
         }
 
         $pages = $this->pre_render();
+        $images = [];
+        foreach ($pages as $page_key => $page) {
+            if (!empty($page['elements'])) {
+                foreach ($page['elements'] as $element_key => $element) {
+                    if (!empty($element['value']) && in_array($element['type'], ['e2pdf-image', 'e2pdf-signature'], true) && empty($element['properties']['chart']) && empty($element['properties']['esig'])) {
+                        $md5 = md5($element['value']);
+                        $images[$md5] = $element['value'];
+                        $pages[$page_key]['elements'][$element_key]['value'] = $md5;
+                    }
+                }
+            }
+        }
 
         $settings = [
             'uid' => $this->get('uid'),
@@ -845,9 +857,12 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
         $data = [
             'settings' => $settings,
             'pages' => $pages,
+            'images' => $images,
             'fonts' => $fonts,
             'attachments' => $this->helper->load('attachments')->get_attachments($this->get('attachments'), $this->extension),
         ];
+        $this->helper->load('image')->cache = [];
+        $this->helper->load('pdf')->cache = [];
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
         $cached_pdf = md5(json_encode($data));
@@ -873,11 +888,7 @@ class Model_E2pdf_Template extends Model_E2pdf_Model {
                     ];
                 }
             }
-            $data = [
-                'settings' => $settings,
-                'pages' => $pages,
-                'fonts' => $fonts,
-            ];
+            $data['fonts'] = $fonts;
             // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
             $cached_pdf = md5(json_encode($data));
             $request = $this->helper->load('cache')->get_cached_pdf($cached_pdf);

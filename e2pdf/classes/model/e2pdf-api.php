@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 class Model_E2pdf_Api extends Model_E2pdf_Model {
 
     const API_PUBLIC_KEY = 'k2:/JamDP4QANAbuxa0zITn1IrYGO0xPr3JUaHGYWGVHTA=';
-    const API_VERSION = '2.01.00';
+    const API_VERSION = '2.02.02';
 
     protected $api;
 
